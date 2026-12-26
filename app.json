@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Moj raspored",
+    "slug": "moj-raspored",
+    "version": "1.0.0",
+    "scheme": "mojraspored",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android"],
+    "plugins": ["expo-router", "expo-status-bar", "@react-native-vector-icons/ionicons"]
+  }
+}
