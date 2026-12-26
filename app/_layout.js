@@ -5,6 +5,7 @@ import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import GumbIzbornika from '../components/GumbIzbornika';
+import { RasporedProvider } from '../context/RasporedContext';
 import { svijetlaTema, tamnaTema } from '../styles/teme';
 
 const ikona = (name) =>
@@ -25,21 +26,23 @@ export default function KorijenskiLayout() {
   return (
     <ThemeProvider value={tema}>
       <StatusBar style="auto" />
-      <Drawer screenOptions={{ headerLeft: () => <GumbIzbornika /> }}>
-        <Drawer.Screen name="(glavno)" options={opcijeGlavnog} />
-        <Drawer.Screen
-          name="praznici"
-          options={{ title: 'Praznici', drawerIcon: ikona('flag-outline') }}
-        />
-        <Drawer.Screen
-          name="postavke"
-          options={{ title: 'Postavke', drawerIcon: ikona('settings-outline') }}
-        />
-        <Drawer.Screen
-          name="informacije"
-          options={{ title: 'Informacije', drawerIcon: ikona('information-circle-outline') }}
-        />
-      </Drawer>
+      <RasporedProvider>
+        <Drawer screenOptions={{ headerLeft: () => <GumbIzbornika /> }}>
+          <Drawer.Screen name="(glavno)" options={opcijeGlavnog} />
+          <Drawer.Screen
+            name="praznici"
+            options={{ title: 'Praznici', drawerIcon: ikona('flag-outline') }}
+          />
+          <Drawer.Screen
+            name="postavke"
+            options={{ title: 'Postavke', drawerIcon: ikona('settings-outline') }}
+          />
+          <Drawer.Screen
+            name="informacije"
+            options={{ title: 'Informacije', drawerIcon: ikona('information-circle-outline') }}
+          />
+        </Drawer>
+      </RasporedProvider>
     </ThemeProvider>
   );
 }

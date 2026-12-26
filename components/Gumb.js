@@ -2,7 +2,7 @@ import { useTheme } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { NAJMANJI_DODIR } from '../styles/stilovi';
 
-export default function Gumb({ naslov, onemogucen = false, ...svojstva }) {
+export default function Gumb({ naslov, onemogucen = false, opasan = false, ...svojstva }) {
   const { colors } = useTheme();
 
   return (
@@ -12,7 +12,7 @@ export default function Gumb({ naslov, onemogucen = false, ...svojstva }) {
       disabled={onemogucen}
       style={({ pressed }) => [
         stil.gumb,
-        { backgroundColor: colors.primary },
+        { backgroundColor: opasan ? colors.pogreska : colors.primary },
         (pressed || onemogucen) && stil.prigusen,
       ]}
       {...svojstva}

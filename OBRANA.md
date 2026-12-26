@@ -48,3 +48,53 @@ Navigacijski objekt ugniježđenog zaslona ima i metode nadređenih navigatora, 
 ### Vježba
 
 U `app/(glavno)/(tabs)/_layout.js` promijeni ikonu taba Fokus iz `timer` u `hourglass`. Ikona se mijenja i kad je tab odabran i kad nije, jer se naziv s nastavkom `-outline` slaže iz iste vrijednosti.
+
+## Faza 2: kolegiji, SQLite i Context
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `storage/baza.js` | Otvara SQLite bazu, stvara tablice i jedina sadrži SQL |
+| `storage/postavke.js` | Čita i sprema ID-ove omiljenih kolegija u AsyncStorage |
+| `context/RasporedContext.js` | Drži kolegije i omiljene u stanju i nadzire svaki zapis |
+| `logika/kolegij.js` | Čiste funkcije: provjera unosa i poredak po hrvatskoj abecedi |
+| `screens/ObrazacKolegijaZaslon.js` | Isti obrazac za unos i uređivanje |
+| `components/KarticaKolegija.js` | Kartica koja dodir na srce javlja roditelju preko props funkcije |
+
+### Put podatka od dodira do pohrane i zaslona
+
+1. Dodir na "Spremi" poziva `spremi()` u obrascu.
+2. `provjeriKolegij` provjerava unos. Ako nije ispravan, poruka se ispisuje uz polje i tu sve staje.
+3. Context poziva `zapisi`, koji zaključava daljnje zapise.
+4. `baza.spremiKolegij` izvršava `INSERT` ili `UPDATE` s parametrima `?`.
+5. Tek nakon uspješnog zapisa mijenja se React stanje, pa se popis ponovno iscrtava.
+6. Novi kolegij otvara detalje s `replace`, a uređivanje se vraća s `back`.
+
+Pri pokretanju Context iz SQLitea čita kolegije, a iz AsyncStoragea omiljene. Dok to traje, `app/(glavno)/_layout.js` prikazuje učitavanje, a kod pogreške gumb "Pokušaj ponovno".
+
+### Zašto ovako
+
+- **SQLite za kolegije, AsyncStorage za omiljene:** kolegiji su povezani s terminima i ispitima pa trebaju relacije i upite. Omiljeni su samo kratak popis brojeva.
+- **`useRef` za zaključavanje:** ref se mijenja odmah, a stanje tek pri sljedećem crtanju. Drugi brzi dodir bi sa samim stanjem još vidio staru vrijednost.
+- **Prvo pohrana, pa stanje:** ako zapis ne uspije, zaslon i dalje prikazuje ono što je stvarno spremljeno.
+- **`AUTOINCREMENT`:** ID obrisanog kolegija više se ne koristi, pa novi kolegij ne može naslijediti tuđu oznaku omiljenog ili kasnije tuđe fotografije.
+- **`ON DELETE CASCADE`:** brisanjem kolegija baza sama briše njegove termine, ispite i sesije. To radi samo uz `PRAGMA foreign_keys = ON`, koji se uključuje pri svakom otvaranju baze.
+- **`PRAGMA user_version`:** pamti verziju sheme, pa se tablice stvaraju samo jednom. Kasnija promjena tablica dobila bi verziju 2.
+- **Boja se sprema kao naziv, npr. `plava`:** svaka tema za taj naziv ima svoju nijansu.
+- **`overrides` u `package.json`:** drži `react-dom` na istoj verziji kao React. Bez toga npm odbija instalaciju zbog sukoba verzija.
+
+### Moguća pitanja
+
+**Zašto se u SQL koriste upitnici, a ne spajanje teksta?**
+Uz `?` baza unos uvijek tretira kao vrijednost. Naziv poput `'); DROP TABLE kolegiji;--` sprema se kao običan tekst i ne može se izvršiti.
+
+**Zašto funkcija u `useEffect` nije `async`?**
+`async` funkcija vraća Promise, a React od učinka očekuje funkciju čišćenja ili ništa. Zato je `ucitaj` pomoćna funkcija unutar učinka. Oznaka `aktivan` sprječava da zastarjeli odgovor promijeni stanje.
+
+**Zašto `[...prije.filter(...), novi]`, a ne `prije.push(novi)`?**
+React uspoređuje reference. `push` mijenja isto polje, pa React ne bi vidio promjenu. Novo polje ima novu referencu.
+
+### Vježba
+
+Dodaj boju "Žuta": u `styles/teme.js` dodaj `{ vrijednost: 'zuta', naziv: 'Žuta' }` u `BOJE_KOLEGIJA` i ključ `zuta` u `kolegiji` obje teme. Obrazac se mijenja sam jer opcije crta s `map`.

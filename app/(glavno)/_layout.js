@@ -1,9 +1,32 @@
-import { Stack } from 'expo-router';
+import { Stack, useTheme } from 'expo-router';
+import { ActivityIndicator } from 'react-native';
+import Gumb from '../../components/Gumb';
 import GumbDanas from '../../components/GumbDanas';
+import Poruka from '../../components/Poruka';
+import { useRaspored } from '../../context/RasporedContext';
 
 const opcijeDetalja = { headerRight: () => <GumbDanas /> };
 
 export default function StackLayout() {
+  const { colors } = useTheme();
+  const { stanje, ucitajPonovno } = useRaspored();
+
+  if (stanje === 'ucitavanje') {
+    return (
+      <Poruka naslov="Učitavanje rasporeda">
+        <ActivityIndicator size="large" color={colors.primary} />
+      </Poruka>
+    );
+  }
+
+  if (stanje === 'greska') {
+    return (
+      <Poruka naslov="Raspored se ne može učitati" opis="Podaci na uređaju nisu promijenjeni.">
+        <Gumb naslov="Pokušaj ponovno" onPress={ucitajPonovno} />
+      </Poruka>
+    );
+  }
+
   return (
     <Stack screenOptions={{ headerBackTitle: 'Natrag' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
