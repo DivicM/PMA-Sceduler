@@ -16,5 +16,5 @@ export function provjeriKolegij({ naziv, profesor, boja, izostanci }) {
 }
 
 export function poredajKolegije(kolegiji) {
-  return kolegiji.toSorted((a, b) => a.naziv.localeCompare(b.naziv, 'hr') || a.id - b.id);
+  return [...kolegiji].sort((a, b) => a.naziv.localeCompare(b.naziv, 'hr') || a.id - b.id);
 }

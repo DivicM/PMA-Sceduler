@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useNavigation, useRouter, useTheme } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
 import Gumb from '../components/Gumb';
 import IzborOpcija from '../components/IzborOpcija';
@@ -29,6 +29,8 @@ export default function ObrazacKolegijaZaslon() {
   });
   const [greske, setGreske] = useState({});
   const [sprema, setSprema] = useState(false);
+  const poljeProfesor = useRef(null);
+  const poljeIzostanci = useRef(null);
 
   useEffect(() => {
     if (uredivanje) navigation.setOptions({ title: 'Uredi kolegij' });
@@ -66,16 +68,24 @@ export default function ObrazacKolegijaZaslon() {
         greska={greske.naziv}
         maxLength={NAJDULJI_NAZIV}
         placeholder="npr. Baze podataka"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => poljeProfesor.current.focus()}
       />
       <Polje
+        ref={poljeProfesor}
         oznaka="Profesor (neobavezno)"
         value={unos.profesor}
         onChangeText={promijeni('profesor')}
         maxLength={NAJDULJI_NAZIV}
         autoCapitalize="words"
         autoCorrect={false}
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => poljeIzostanci.current.focus()}
       />
       <Polje
+        ref={poljeIzostanci}
         oznaka="Dopušteni broj izostanaka (neobavezno)"
         value={unos.izostanci}
         onChangeText={promijeni('izostanci')}

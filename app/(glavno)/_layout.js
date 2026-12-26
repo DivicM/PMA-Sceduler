@@ -28,7 +28,7 @@ export default function StackLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerBackTitle: 'Natrag' }}>
+    <Stack screenOptions={{ headerBackTitle: 'Natrag', headerTransparent: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="kolegiji/[id]" options={{ title: 'Kolegij', ...opcijeDetalja }} />
       <Stack.Screen name="ispiti/[id]" options={{ title: 'Ispit', ...opcijeDetalja }} />

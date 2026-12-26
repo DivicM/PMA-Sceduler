@@ -81,8 +81,12 @@ Pri pokretanju Context iz SQLitea čita kolegije, a iz AsyncStoragea omiljene. D
 - **`AUTOINCREMENT`:** ID obrisanog kolegija više se ne koristi, pa novi kolegij ne može naslijediti tuđu oznaku omiljenog ili kasnije tuđe fotografije.
 - **`ON DELETE CASCADE`:** brisanjem kolegija baza sama briše njegove termine, ispite i sesije. To radi samo uz `PRAGMA foreign_keys = ON`, koji se uključuje pri svakom otvaranju baze.
 - **`PRAGMA user_version`:** pamti verziju sheme, pa se tablice stvaraju samo jednom. Kasnija promjena tablica dobila bi verziju 2.
+- **`[...kolegiji].sort()` umjesto `toSorted()`:** Hermes, JavaScript mehanizam u Expo Gou, ne podržava `toSorted`. Kopija je potrebna jer `sort` mijenja polje na kojem se pozove.
 - **Boja se sprema kao naziv, npr. `plava`:** svaka tema za taj naziv ima svoju nijansu.
 - **`overrides` u `package.json`:** drži `react-dom` na istoj verziji kao React. Bez toga npm odbija instalaciju zbog sukoba verzija.
+
+- **Tipkovnica:** na iOS-u `ScrollView` s `automaticallyAdjustKeyboardInsets` sam dodaje prostor i pomiče polje iznad tipkovnice. Android to nema, pa ondje isti posao radi `KeyboardAvoidingView`. Kad bi na iOS-u radila oba, odmak bi se zbrojio.
+- **`headerTransparent: false`:** na iOS-u 26 i novijem zaglavlje je inače prozirno i sadržaj počinje ispod njega, pa bi prvo polje pri otvaranju tipkovnice skliznulo pod zaglavlje.
 
 ### Moguća pitanja
 

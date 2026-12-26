@@ -10,6 +10,7 @@ export default function Polje({ oznaka, greska, ...svojstva }) {
       <Text style={[stilovi.oznaka, { color: colors.text }]}>{oznaka}</Text>
       <TextInput
         accessibilityLabel={greska ? `${oznaka}. ${greska}` : oznaka}
+        inputAccessoryViewButtonLabel="Gotovo"
         placeholderTextColor={colors.prigusen}
         style={[
           stil.unos,
