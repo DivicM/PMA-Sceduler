@@ -9,5 +9,21 @@ export const izTocke = ({ latitude, longitude }) => ({
   tocnost: 0,
 });
 
-export const podrucje = (lokacija) =>
-  lokacija ? { ...uTocku(lokacija), ...BLIZU } : HRVATSKA;
+export const podrucje = (lokacija) => (lokacija ? { ...uTocku(lokacija), ...BLIZU } : HRVATSKA);
+
+const NAJMANJI_RASPON = 0.01;
+const RUB = 1.5;
+
+export function obuhvati(lokacije) {
+  const sirine = lokacije.map(({ sirina }) => sirina);
+  const duzine = lokacije.map(({ duzina }) => duzina);
+  const [jug, sjever] = [Math.min(...sirine), Math.max(...sirine)];
+  const [zapad, istok] = [Math.min(...duzine), Math.max(...duzine)];
+
+  return {
+    latitude: (jug + sjever) / 2,
+    longitude: (zapad + istok) / 2,
+    latitudeDelta: Math.max((sjever - jug) * RUB, NAJMANJI_RASPON),
+    longitudeDelta: Math.max((istok - zapad) * RUB, NAJMANJI_RASPON),
+  };
+}

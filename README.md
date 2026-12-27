@@ -12,7 +12,7 @@ Mobilna aplikacija za studentski raspored, izrađena za kolegij Programiranje mo
 - bilješka i fotografije uz svaki kolegij
 - Menza: demo stanje X-ice i zadnji računi
 - Fokus (u izborniku): mjerenje učenja dok mobitel leži na stolu
-- zračna udaljenost od faksa i odabir faksa na karti
+- zračna udaljenost od faksa, odabir faksa na karti i karta s menzama (Split; lokacije © suradnici OpenStreetMapa)
 - podsjetnici prije nastave i ispita
 - pomoćnik koji odgovara na pitanja o rasporedu i priprema promjene iz obavijesti
 - svijetla i tamna tema

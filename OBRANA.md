@@ -303,8 +303,11 @@ U `components/Fotografije.js` promijeni `quality: 0.8` u `0.3`, dodaj istu sliku
 | `logika/udaljenost.js` | Zračna udaljenost (haversinova formula), ispis i provjera spremljene lokacije |
 | `components/lokacija.js` | Dozvola, uključenost usluga lokacije i jedno očitanje s ograničenim čekanjem |
 | `components/OdabirNaKarti.js`, `components/KartaFaksa.js` | Odabir faksa dodirom na karti i mali prikaz u Postavkama |
-| `logika/karta.js` | Pretvara našu lokaciju u oblik koji traži karta i natrag |
-| `components/LokacijaFaksa.js`, `components/UdaljenostFaksa.js` | Spremanje faksa u Postavkama i gumb "Koliko sam daleko?" na Danas |
+| `logika/karta.js` | Pretvara našu lokaciju u oblik koji traži karta i natrag te računa područje koje obuhvaća više točaka |
+| `logika/menze.js` | Popis splitskih menzi i odabir onih do 15 km od faksa, od najbliže |
+| `components/KartaOkolice.js`, `components/PregledOkolice.js` | Karta s faksom, menzama i mojom lokacijom na Danas i njezin veliki prikaz s popisom |
+| `components/ListKarte.js` | Zajednički okvir velikih karata (naslov i gumb za zatvaranje) |
+| `components/LokacijaFaksa.js`, `components/UdaljenostFaksa.js` | Spremanje faksa u Postavkama te karta i gumb "Koliko sam daleko?" na Danas |
 | `logika/fokus.js` | Pravila sesije: kada mobitel leži, odgoda, pokretanje, pauza i trajanje |
 | `hooks/useFokus.js` | Akcelerometar, budan zaslon, odlazak u pozadinu i čišćenje pretplata |
 | `screens/FokusZaslon.js` | Izbor kolegija, štoperica, ručni način i spremanje |
@@ -324,8 +327,11 @@ U `components/Fotografije.js` promijeni `quality: 0.8` u `0.3`, dodaj istu sliku
 - **Vrijeme se računa od početka promjene položaja:** odgoda od jedne sekunde sprječava prekide zbog malog pomaka, ali se ne dodaje u učenje.
 - **`Math.abs(z)`:** mobitel može ležati zaslonom gore ili dolje, a predznak ovisi i o platformi.
 - **Pretplata ovisi i o `useIsFocused`:** kartice ostaju u memoriji pa čišćenje samo pri uklanjanju zaslona nije dovoljno.
-- **Lokacija se čita jednom, na dodir:** praćenje u pozadini trošilo bi bateriju i tražilo širu dozvolu.
+- **Lokacija se čita jednokratno, bez stalnog praćenja:** praćenje u pozadini trošilo bi bateriju i tražilo širu dozvolu.
 - **Karta (`react-native-maps`):** faks se može odabrati i od kuće, a ne samo na licu mjesta. Biblioteka nije na početnom popisu; dodana je jer React Native nema svoju kartu, a ova radi u Expo Go. Na iPhoneu koristi Apple karte. Samostalna Android aplikacija trebala bi Google Maps ključ.
+- **Lokacija na Danas:** ako je dozvola već dana, položaj se čita sam jednom pri otvaranju. Ako nije, aplikacija ne traži dozvolu dok ne dodirnem "Koliko sam daleko?". Položaj se ne sprema.
+- **Zašto se mala karta ne pomiče:** nalazi se u popisu koji se lista, pa bi hvatala prst. Dodir otvara veliku kartu.
+- **Menze su samo za Split:** adrese su s popisa Studentskog centra Split, a koordinate iz OpenStreetMapa. Zapisane su u kodu jer se rijetko mijenjaju. Za faks izvan Splita menze se ne prikazuju. Podaci na tabu Menza i dalje su izmišljeni.
 - **Karta bez interneta:** podloga se ne učita, ali spremljena lokacija i udaljenost i dalje rade.
 - **Lokacija s karte ima točnost 0:** student je mjesto odabrao sam, pa nema pogreške GPS-a.
 - **Točnosti se zbrajaju:** i lokacija faksa i trenutačna lokacija imaju svoju pogrešku.

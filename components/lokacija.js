@@ -1,6 +1,7 @@
 import {
   Accuracy,
   getCurrentPositionAsync,
+  getForegroundPermissionsAsync,
   hasServicesEnabledAsync,
   requestForegroundPermissionsAsync,
 } from 'expo-location';
@@ -15,9 +16,23 @@ async function ocitajPolozaj() {
     mjerac = setTimeout(() => odbij(new Error('Isteklo je čekanje lokacije')), NAJDULJE_CEKANJE_MS);
   });
   try {
-    return await Promise.race([getCurrentPositionAsync({ accuracy: Accuracy.High }), istek]);
+    const { coords } = await Promise.race([
+      getCurrentPositionAsync({ accuracy: Accuracy.High }),
+      istek,
+    ]);
+    return { sirina: coords.latitude, duzina: coords.longitude, tocnost: coords.accuracy ?? 0 };
   } finally {
     clearTimeout(mjerac);
+  }
+}
+
+export async function dohvatiLokacijuAkoSmije() {
+  try {
+    const { granted } = await getForegroundPermissionsAsync();
+    return granted && (await hasServicesEnabledAsync()) ? await ocitajPolozaj() : null;
+  } catch (greska) {
+    console.warn(greska);
+    return null;
   }
 }
 
@@ -34,8 +49,7 @@ export async function dohvatiLokaciju() {
       return null;
     }
 
-    const { latitude, longitude, accuracy } = (await ocitajPolozaj()).coords;
-    return { sirina: latitude, duzina: longitude, tocnost: accuracy ?? 0 };
+    return await ocitajPolozaj();
   } catch (greska) {
     console.warn(greska);
     Alert.alert('Lokacija nije dostupna', 'Pokušaj ponovno na otvorenom ili pokraj prozora.');
