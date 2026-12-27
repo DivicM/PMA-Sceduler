@@ -3,7 +3,7 @@ import { StyleSheet, TextInput } from 'react-native';
 import { NAJMANJI_DODIR } from '../styles/stilovi';
 import OkvirPolja from './OkvirPolja';
 
-export default function Polje({ oznaka, greska, ...svojstva }) {
+export default function Polje({ oznaka, greska, style, ...svojstva }) {
   const { colors } = useTheme();
 
   return (
@@ -19,6 +19,7 @@ export default function Polje({ oznaka, greska, ...svojstva }) {
             backgroundColor: colors.card,
             borderColor: greska ? colors.pogreska : colors.border,
           },
+          style,
         ]}
         {...svojstva}
       />

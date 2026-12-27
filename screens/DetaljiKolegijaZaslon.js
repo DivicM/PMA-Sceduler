@@ -1,8 +1,11 @@
 import { Link, useLocalSearchParams, useNavigation, useRouter, useTheme } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Biljeska from '../components/Biljeska';
+import Fotografije from '../components/Fotografije';
 import Gumb from '../components/Gumb';
 import GumbOmiljeni from '../components/GumbOmiljeni';
+import Obrazac from '../components/Obrazac';
 import PopisIzostanaka from '../components/PopisIzostanaka';
 import Poruka from '../components/Poruka';
 import { potvrdi } from '../components/potvrdi';
@@ -43,7 +46,7 @@ export default function DetaljiKolegijaZaslon() {
   async function obrisi() {
     const potvrdeno = await potvrdi({
       naslov: 'Obrisati kolegij?',
-      opis: `Kolegij „${kolegij.naziv}” i svi njegovi podaci trajno se brišu.`,
+      opis: `Kolegij „${kolegij.naziv}” trajno se briše, zajedno s terminima, ispitima, bilješkom i fotografijama.`,
       gumb: 'Obriši',
       opasno: true,
     });
@@ -65,7 +68,7 @@ export default function DetaljiKolegijaZaslon() {
   );
 
   return (
-    <ScrollView contentContainerStyle={stilovi.sadrzaj}>
+    <Obrazac>
       <View style={stil.zaglavlje}>
         <View style={[stil.boja, { backgroundColor: colors.kolegiji[kolegij.boja] }]} />
         <Text accessibilityRole="header" style={[stilovi.naslov, stil.naziv, { color: colors.text }]}>
@@ -126,12 +129,14 @@ export default function DetaljiKolegijaZaslon() {
         naslov="Dodaj kolokvij ili ispit"
         onPress={() => router.push({ pathname: '/obrasci/ispit', params: { kolegij: id } })}
       />
+      <Biljeska key={`biljeska-${id}`} kolegijId={id} />
+      <Fotografije key={`fotografije-${id}`} kolegijId={id} />
       <Gumb
         naslov="Uredi kolegij"
         onPress={() => router.push({ pathname: '/obrasci/kolegij', params: { id } })}
       />
       <Gumb naslov="Obriši kolegij" opasan onemogucen={brise} onPress={obrisi} />
-    </ScrollView>
+    </Obrazac>
   );
 }
 

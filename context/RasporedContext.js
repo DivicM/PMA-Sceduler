@@ -1,8 +1,10 @@
 import { createContext, use, useEffect, useState } from 'react';
+import { Alert } from 'react-native';
 import { useZapis } from '../hooks/useZapis';
 import { poredajKolegije } from '../logika/kolegij';
 import * as baza from '../storage/baza';
 import { dohvatiOmiljene, spremiOmiljene } from '../storage/postavke';
+import { obrisiPriloge } from '../storage/prilozi';
 
 const RasporedContext = createContext(null);
 
@@ -111,6 +113,12 @@ export function RasporedProvider({ children }) {
         setKolegiji((prije) => prije.filter((kolegij) => kolegij.id !== id));
         zadrziTermine(({ kolegij_id }) => kolegij_id !== id);
         setIspiti((prije) => prije.filter(({ kolegij_id }) => kolegij_id !== id));
+        try {
+          await obrisiPriloge(id);
+        } catch (greska) {
+          console.error(greska);
+          Alert.alert('Kolegij je obrisan', 'Neke bilješke ili fotografije ostale su na uređaju.');
+        }
         return true;
       }),
     promijeniOmiljeni: (id) =>

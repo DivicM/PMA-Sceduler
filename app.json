@@ -14,7 +14,15 @@
       "expo-router",
       "expo-status-bar",
       "@react-native-vector-icons/ionicons",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Fotografije se spremaju uz odabrani kolegij.",
+          "cameraPermission": "Kamerom možeš slikati ploču ili skriptu.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

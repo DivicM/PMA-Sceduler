@@ -243,3 +243,51 @@ Izvršava se i nakon uspjeha i nakon pogreške. U `mreza.js` uvijek gasi mjerač
 ### Vježba
 
 U `api/praznici.js` promijeni `HR` u `SI`, otvori Praznike i prijeđi na godinu koja još nije spremljena. Pojavit će se slovenski praznici. Zatim vrati `HR` i ponovno otvori istu godinu da se kopija zamijeni.
+
+## Faza 6: bilješke i fotografije
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `storage/prilozi.js` | Jedino mjesto koje stvara, čita, kopira, preuzima i briše datoteke |
+| `components/Biljeska.js` | Uređivanje bilješke i upozorenje na nespremljene promjene |
+| `components/Fotografije.js` | Galerija, kamera, preuzimanje i popis fotografija |
+| `components/PregledFotografije.js` | Uvećana fotografija i brisanje |
+| `components/dozvola.js` | Traženje dozvole i otvaranje postavki uređaja |
+| `logika/prilozi.js` | Provjera adrese i prepoznavanje slike |
+
+### Put podatka od dodira do pohrane i zaslona
+
+1. "Slikaj" traži dozvolu za kameru tek u tom trenutku.
+2. Kamera vraća `{ canceled, assets }`. Ako je `canceled` istina, ništa se ne mijenja.
+3. `dodajFotografije` po potrebi stvara mapu `kolegiji/<id>/fotografije/` i u nju kopira sliku.
+4. Popis se ponovno čita iz mape, pa zaslon prikazuje kopije.
+
+Kod preuzimanja slika prvo ide u privremenu mapu. Tek kad se po prvim bajtovima potvrdi da je to slika, kopira se uz kolegij. Privremena datoteka uvijek se briše u `finally`.
+
+### Zašto ovako
+
+- **Kopija u `Paths.document`:** birač daje privremenu datoteku koju sustav može obrisati. Naša kopija ostaje, a njezino brisanje ne dira original.
+- **Putanje se ne spremaju u bazu:** na iOS-u se apsolutna putanja aplikacije može promijeniti nakon ažuriranja. Zato se mapa svaki put slaže iz ID-a kolegija.
+- **Bilješka se prvo piše u `biljeska.nova`, pa preimenuje:** ako se aplikacija ugasi usred pisanja, stara bilješka ostaje cijela.
+- **Prvo se briše kolegij u bazi, pa datoteke:** obrnuto bi pogreška u bazi ostavila kolegij bez bilješki i fotografija.
+- **Slika se prepoznaje po sadržaju:** adresa s nastavkom `.jpg` može vratiti web stranicu s pogreškom.
+- **Galerija nema pitanje za dozvolu:** sustavni birač aplikaciji daje samo odabrane slike, pa dozvola za cijelu galeriju nije potrebna.
+
+Poznato ograničenje: Android ponekad ugasi aplikaciju dok je otvorena kamera. Tada se snimka ne vraća i treba slikati ponovno.
+
+### Moguća pitanja
+
+**Što znače `granted` i `canAskAgain`?**
+`granted` govori je li dozvola dana. Ako nije, a `canAskAgain` je `false`, sustav više ne prikazuje pitanje. Tada nudimo otvaranje postavki uređaja.
+
+**Zašto se koristi `await` uz `write` i `copy`?**
+U SDK-u 58 su asinkroni. Bez `await` bi se popis pročitao prije nego što je kopiranje završilo, a pogreška se ne bi uhvatila.
+
+**Zašto fotografije nisu u SQLiteu?**
+Slike su velike i baza bi postala spora. Datotečni sustav je za to namijenjen, a mapa s ID-em kolegija dovoljna je veza.
+
+### Vježba
+
+U `components/Fotografije.js` promijeni `quality: 0.8` u `0.3`, dodaj istu sliku ponovno i usporedi oštrinu.

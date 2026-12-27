@@ -4,14 +4,14 @@ import { Alert } from 'react-native';
 export function useZapis() {
   const zakljucan = useRef(true);
 
-  async function zapisi(posao) {
+  async function zapisi(posao, poruka = 'Podaci su ostali kakvi su bili. Pokušaj ponovno.') {
     if (zakljucan.current) return undefined;
     zakljucan.current = true;
     try {
       return await posao();
     } catch (greska) {
       console.error(greska);
-      Alert.alert('Promjena nije spremljena', 'Podaci su ostali kakvi su bili. Pokušaj ponovno.');
+      Alert.alert('Promjena nije spremljena', poruka);
       return undefined;
     } finally {
       zakljucan.current = false;
