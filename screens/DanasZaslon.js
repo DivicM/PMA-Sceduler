@@ -1,29 +1,26 @@
 import { useRouter, useTheme } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Gumb from '../components/Gumb';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import KarticaPojave from '../components/KarticaPojave';
+import Napomena from '../components/Napomena';
+import Odjeljak from '../components/Odjeljak';
 import OznakaPraznika from '../components/OznakaPraznika';
 import PrazanRaspored from '../components/PrazanRaspored';
+import Radnje, { Radnja, UVLAKA } from '../components/Radnje';
+import SadaIliIduce from '../components/SadaIliIduce';
 import UdaljenostFaksa from '../components/UdaljenostFaksa';
 import { useRaspored } from '../context/RasporedContext';
 import { useNeradniDani } from '../hooks/useNeradniDani';
 import { useRasporedRazdoblja } from '../hooks/useRasporedRazdoblja';
 import { useSada } from '../hooks/useSada';
-import { izDatea, minuteIzDatea, oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
-import { nadiPauze, nadiSljedecu } from '../logika/raspored';
+import { izDatea, minuteIzDatea, oblikujDanIDatum } from '../logika/datum';
+import { nadiPauze } from '../logika/raspored';
+import { nadiSadaIliIduce, oblikujMinute, umetniPauze } from '../logika/sada';
 import { stilovi } from '../styles/stilovi';
-
-const PRETRAGE = [
-  { vrsta: 'predavanje', naziv: 'Sljedeće predavanje', prazno: 'Nema sljedećeg predavanja.' },
-  { vrsta: 'ispit', naziv: 'Idući kolokvij', prazno: 'Nema upisanog kolokvija ni ispita.' },
-];
 
 export default function DanasZaslon() {
   const router = useRouter();
   const { colors } = useTheme();
   const raspored = useRaspored();
-  const [pretraga, setPretraga] = useState(null);
   const sada = useSada();
   const danas = izDatea(sada);
   const minuta = minuteIzDatea(sada);
@@ -34,62 +31,79 @@ export default function DanasZaslon() {
     return <PrazanRaspored naslov={oblikujDanIDatum(danas)} />;
   }
 
-  const pauze = nadiPauze(stavke.map(({ pojava }) => pojava));
-  const sljedeca = pretraga && nadiSljedecu(raspored, pretraga.vrsta, danas, minuta);
+  const nadiKolegij = ({ kolegij_id }) => raspored.kolegiji.find(({ id }) => id === kolegij_id);
+  const redovi = umetniPauze(stavke, nadiPauze(stavke.map(({ pojava }) => pojava)));
+  const istaknuta = nadiSadaIliIduce(raspored, danas, minuta);
 
   return (
-    <ScrollView contentContainerStyle={stilovi.sadrzaj}>
-      <View style={stil.gumbi}>
-        {PRETRAGE.map((opcija) => (
-          <Gumb key={opcija.vrsta} naslov={opcija.naziv} onPress={() => setPretraga(opcija)} />
-        ))}
-      </View>
-      {pretraga && (
-        <View accessibilityLiveRegion="polite" style={stil.rezultat}>
-          <Text style={[stilovi.oznaka, { color: colors.text }]}>{pretraga.naziv}</Text>
-          {sljedeca ? (
-            <KarticaPojave
-              pojava={sljedeca}
-              kolegij={raspored.kolegiji.find(({ id }) => id === sljedeca.kolegij_id)}
-              prikaziDatum
-            />
-          ) : (
-            <Text style={[stilovi.tekst, { color: colors.prigusen }]}>{pretraga.prazno}</Text>
-          )}
-        </View>
-      )}
-      <Text accessibilityRole="header" style={[stilovi.naslov, { color: colors.text }]}>
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={stilovi.sadrzaj}
+    >
+      <Text accessibilityRole="header" style={[stilovi.oznaka, { color: colors.prigusen }]}>
         {oblikujDanIDatum(danas)}
       </Text>
       {neradni.nazivi.has(danas) && <OznakaPraznika naziv={neradni.nazivi.get(danas)} />}
       {neradni.nedostupno && (
-        <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
-          Praznici nisu učitani, pa neradni dani nisu označeni.
-        </Text>
+        <Napomena>Praznici nisu učitani, pa neradni dani nisu označeni.</Napomena>
       )}
-      {stavke.map((stavka) => (
-        <KarticaPojave
-          key={stavka.pojava.kljuc}
-          {...stavka}
-          uTijeku={stavka.pojava.pocetak <= minuta && minuta < stavka.pojava.kraj}
+      {istaknuta && (
+        <SadaIliIduce
+          pojava={istaknuta}
+          kolegij={nadiKolegij(istaknuta)}
+          danas={danas}
+          minuta={minuta}
         />
-      ))}
-      {stavke.length === 0 && (
-        <Text style={[stilovi.tekst, { color: colors.prigusen }]}>Danas nema termina.</Text>
       )}
-      {pauze.length > 0 && (
-        <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
-          Pauze: {pauze.map(oblikujRaspon).join(', ')}
-        </Text>
-      )}
+      <Odjeljak naslov="Današnji raspored">
+        {stavke.length === 0 ? (
+          <Text style={[stilovi.tekst, { color: colors.prigusen }]}>Danas nema termina.</Text>
+        ) : (
+          <Radnje uvlaka={UVLAKA.plocica}>
+            {redovi.map(({ pauza, ...stavka }) =>
+              pauza ? (
+                <Text
+                  key={`pauza-${pauza.pocetak}`}
+                  style={[stilovi.sitno, stil.pauza, { color: colors.prigusen }]}
+                >
+                  Pauza {oblikujMinute(pauza.kraj - pauza.pocetak)}
+                </Text>
+              ) : (
+                <KarticaPojave
+                  key={stavka.pojava.kljuc}
+                  pojava={stavka.pojava}
+                  kolegij={stavka.kolegij}
+                  izostao={stavka.izostao}
+                  uTijeku={stavka.pojava.pocetak <= minuta && minuta < stavka.pojava.kraj}
+                />
+              )
+            )}
+          </Radnje>
+        )}
+      </Odjeljak>
+      <Odjeljak naslov="Dodaj u raspored">
+        <Radnje uvlaka={UVLAKA.mala}>
+          <Radnja
+            ikona="time"
+            boja="plava"
+            naslov="Dodaj termin"
+            vodi
+            onPress={() => router.push('/obrasci/termin')}
+          />
+          <Radnja
+            ikona="school"
+            boja="ljubicasta"
+            naslov="Dodaj kolokvij ili ispit"
+            vodi
+            onPress={() => router.push('/obrasci/ispit')}
+          />
+        </Radnje>
+      </Odjeljak>
       <UdaljenostFaksa />
-      <Gumb naslov="Dodaj termin" onPress={() => router.push('/obrasci/termin')} />
-      <Gumb naslov="Dodaj kolokvij ili ispit" onPress={() => router.push('/obrasci/ispit')} />
     </ScrollView>
   );
 }
 
 const stil = StyleSheet.create({
-  gumbi: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  rezultat: { gap: 8 },
+  pauza: { paddingLeft: UVLAKA.plocica, paddingVertical: 8 },
 });

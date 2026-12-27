@@ -14,7 +14,7 @@ export default function GumbIzbornika() {
       onPress={() => navigation.openDrawer()}
       style={stil.gumb}
     >
-      <Ionicons name="menu" size={26} color={colors.text} />
+      <Ionicons name="menu" size={24} color={colors.text} />
     </Pressable>
   );
 }
@@ -23,7 +23,6 @@ const stil = StyleSheet.create({
   gumb: {
     minWidth: NAJMANJI_DODIR,
     minHeight: NAJMANJI_DODIR,
-    marginLeft: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },

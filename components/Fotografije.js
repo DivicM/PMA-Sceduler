@@ -137,9 +137,6 @@ export default function Fotografije({ kolegijId }) {
 
   return (
     <View style={stil.okvir}>
-      <Text accessibilityRole="header" style={[stilovi.oznaka, { color: colors.text }]}>
-        Fotografije
-      </Text>
       <View style={stil.red}>
         {fotografije.map((fotografija, i) => (
           <Pressable
@@ -158,8 +155,8 @@ export default function Fotografije({ kolegijId }) {
       )}
       {radi && <ActivityIndicator accessibilityLabel="Obrada fotografije" />}
       <View style={stil.red}>
-        <Gumb naslov="Dodaj iz galerije" onemogucen={radi} onPress={izGalerije} />
-        <Gumb naslov="Slikaj" onemogucen={radi} onPress={kamerom} />
+        <Gumb naslov="Dodaj iz galerije" ikona="images-outline" sporedan onemogucen={radi} onPress={izGalerije} />
+        <Gumb naslov="Slikaj" ikona="camera-outline" sporedan onemogucen={radi} onPress={kamerom} />
       </View>
       <Polje
         oznaka="Adresa slike"
@@ -174,7 +171,7 @@ export default function Fotografije({ kolegijId }) {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <Gumb naslov="Preuzmi sliku" onemogucen={radi} onPress={preuzmi} />
+      <Gumb naslov="Preuzmi sliku" sporedan onemogucen={radi} onPress={preuzmi} />
       {otvorena && (
         <PregledFotografije
           fotografija={otvorena}
@@ -190,5 +187,5 @@ const stil = StyleSheet.create({
   okvir: { gap: 12 },
   red: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   umanjena: { width: '31%', aspectRatio: 1 },
-  slika: { width: '100%', height: '100%', borderRadius: 8 },
+  slika: { width: '100%', height: '100%', borderRadius: 16 },
 });

@@ -1,11 +1,21 @@
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useRouter, useTheme } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Gumb from '../components/Gumb';
 import KarticaPojave from '../components/KarticaPojave';
 import Polje from '../components/Polje';
+import Radnje, { Radnja, UVLAKA } from '../components/Radnje';
 import { useRaspored } from '../context/RasporedContext';
 import { useRazgovor } from '../hooks/useRazgovor';
 import { stilovi } from '../styles/stilovi';
@@ -34,7 +44,7 @@ function Poruka({ poruka }) {
         style={[
           stil.oblak,
           moja
-            ? { alignSelf: 'flex-end', backgroundColor: colors.primary }
+            ? { alignSelf: 'flex-end', backgroundColor: colors.naglasak }
             : { alignSelf: 'flex-start', backgroundColor: colors.card },
         ]}
       >
@@ -46,9 +56,13 @@ function Poruka({ poruka }) {
           {tekst}
         </Text>
       </View>
-      {kartice.slice(0, NAJVISE_KARTICA).map((stavka) => (
-        <KarticaPojave key={stavka.pojava.kljuc} {...stavka} prikaziDatum />
-      ))}
+      {kartice.length > 0 && (
+        <Radnje uvlaka={UVLAKA.plocica}>
+          {kartice.slice(0, NAJVISE_KARTICA).map((stavka) => (
+            <KarticaPojave key={stavka.pojava.kljuc} {...stavka} prikaziDatum />
+          ))}
+        </Radnje>
+      )}
       {kartice.length > NAJVISE_KARTICA && (
         <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
           Prikazano je prvih {NAJVISE_KARTICA} od ukupno {kartice.length}.
@@ -71,6 +85,7 @@ export default function RazgovorZaslon() {
   const { colors } = useTheme();
   const popis = useRef(null);
   const { poruke, greska, ceka, unos, setUnos, posalji, ponovi } = useRazgovor();
+  const nemoguceSlanje = ceka || !unos.trim();
 
   return (
     <KeyboardAvoidingView
@@ -95,14 +110,17 @@ export default function RazgovorZaslon() {
                 Pitaj o svom rasporedu ili zalijepi obavijest o promjeni nastave. Razgovor se ne
                 sprema i briše se kad ga zatvoriš.
               </Text>
-              {PRIMJERI.map((primjer) => (
-                <Gumb
-                  key={primjer}
-                  naslov={primjer}
-                  onemogucen={ceka}
-                  onPress={() => posalji(primjer)}
-                />
-              ))}
+              <Radnje>
+                {PRIMJERI.map((primjer) => (
+                  <Radnja
+                    key={primjer}
+                    naslov={primjer}
+                    vodi
+                    disabled={ceka}
+                    onPress={() => posalji(primjer)}
+                  />
+                ))}
+              </Radnje>
             </View>
           }
           ListFooterComponent={
@@ -113,27 +131,39 @@ export default function RazgovorZaslon() {
               {greska && !ceka && (
                 <>
                   <Text style={[stilovi.tekst, { color: colors.pogreska }]}>{greska.tekst}</Text>
-                  <Gumb naslov="Pokušaj ponovno" onPress={ponovi} />
+                  <Gumb naslov="Pokušaj ponovno" sporedan onPress={ponovi} />
                 </>
               )}
             </View>
           }
         />
-        <View style={[stil.unos, { borderColor: colors.border }]}>
-          <Polje
-            oznaka="Tvoje pitanje"
-            value={unos}
-            onChangeText={setUnos}
-            placeholder="Npr. Imam li što 14. 2. u 18:00?"
-            multiline
-            maxLength={2000}
-            style={stil.polje}
-          />
-          <Gumb
-            naslov="Pošalji"
-            onemogucen={ceka || !unos.trim()}
+        <View style={stil.unos}>
+          <View style={stilovi.ispuna}>
+            <Polje
+              oznaka="Tvoje pitanje"
+              bezNatpisa
+              value={unos}
+              onChangeText={setUnos}
+              placeholder="Pitaj ili zalijepi obavijest"
+              multiline
+              maxLength={2000}
+              style={stil.polje}
+            />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Pošalji"
+            accessibilityState={{ disabled: nemoguceSlanje }}
+            disabled={nemoguceSlanje}
             onPress={() => posalji(unos.trim())}
-          />
+            style={({ pressed }) => [
+              stil.slanje,
+              { backgroundColor: colors.naglasak },
+              (pressed || nemoguceSlanje) && stil.prigusen,
+            ]}
+          >
+            <Ionicons name="arrow-up" size={24} color={colors.naPrimarnoj} />
+          </Pressable>
         </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
@@ -142,7 +172,15 @@ export default function RazgovorZaslon() {
 
 const stil = StyleSheet.create({
   poruka: { gap: 8 },
-  oblak: { maxWidth: '90%', paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14 },
-  unos: { gap: 8, padding: 12, borderTopWidth: 1 },
-  polje: { maxHeight: 120, textAlignVertical: 'top' },
+  oblak: { maxWidth: '90%', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22 },
+  unos: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  slanje: {
+    width: 50,
+    height: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 25,
+  },
+  prigusen: { opacity: 0.45 },
+  polje: { maxHeight: 120, borderRadius: 25, paddingTop: 13, textAlignVertical: 'top' },
 });

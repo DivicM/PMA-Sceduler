@@ -38,17 +38,14 @@ export default function MrezaTjedna({ dani, stavke, neradni, danas, minuta }) {
           <Text
             key={sat}
             maxFontSizeMultiplier={1.2}
-            style={[
-              stil.sat,
-              { top: odVrha(sat * 60) - RUB, color: colors.prigusen },
-            ]}
+            style={[stil.sat, { top: odVrha(sat * 60) - RUB, color: colors.prigusen }]}
           >
             {String(sat).padStart(2, '0')}
           </Text>
         ))}
       </View>
       {stupci.map(({ dan, stavkeDana, blokovi }) => (
-        <View key={dan} style={[stil.stupac, { borderColor: colors.border }]}>
+        <View key={dan} style={stil.stupac}>
           {neradni.has(dan) && (
             <View style={[stil.neradni, { backgroundColor: colors.pogreska }]} />
           )}
@@ -88,8 +85,8 @@ const stil = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
   sati: { width: SIRINA_SATI },
-  sat: { position: 'absolute', left: 0, right: 6, fontSize: 12, lineHeight: 16, textAlign: 'right' },
-  stupac: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth },
-  neradni: { ...StyleSheet.absoluteFill, opacity: 0.1 },
+  sat: { position: 'absolute', left: 0, right: 6, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  stupac: { flex: 1, marginHorizontal: 1.5 },
+  neradni: { ...StyleSheet.absoluteFill, opacity: 0.08 },
   sada: { position: 'absolute', left: 0, right: 0, height: 2 },
 });

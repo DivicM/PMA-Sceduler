@@ -1,8 +1,8 @@
 export function opisiIzostanke(broj, dopusteno) {
-  if (dopusteno === null) return { tekst: `Izostanci: ${broj}`, upozorenje: null };
+  if (dopusteno === null) return { tekst: `Ukupno: ${broj}`, upozorenje: null };
 
   return {
-    tekst: `Izostanci: ${broj} od dopuštenih ${dopusteno}`,
+    tekst: `${broj} od dopuštenih ${dopusteno}`,
     upozorenje:
       broj > dopusteno
         ? 'Prekoračen je dopušteni broj izostanaka.'

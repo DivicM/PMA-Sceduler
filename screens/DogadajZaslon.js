@@ -1,20 +1,22 @@
-import { Link, useLocalSearchParams, useRouter, useTheme } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
-import Gumb from '../components/Gumb';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ScrollView } from 'react-native';
+import NaslovKolegija from '../components/NaslovKolegija';
+import Oznaka from '../components/Oznaka';
+import Podatak from '../components/Podatak';
 import Poruka from '../components/Poruka';
 import { potvrdi } from '../components/potvrdi';
+import Radnje, { Radnja, UVLAKA } from '../components/Radnje';
 import { useRaspored } from '../context/RasporedContext';
 import { useSada } from '../hooks/useSada';
 import { izDatea, oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
 import { procitajId } from '../logika/id';
 import { nadiPojavu, opisiStanje } from '../logika/raspored';
 import { nazivVrste } from '../logika/termin';
-import { NAJMANJI_DODIR, stilovi } from '../styles/stilovi';
+import { stilovi } from '../styles/stilovi';
 
 export default function DogadajZaslon() {
   const parametri = useLocalSearchParams();
   const router = useRouter();
-  const { colors } = useTheme();
   const raspored = useRaspored();
   const danas = izDatea(useSada());
   const pojava = nadiPojavu(raspored, procitajId(parametri.id), parametri.datum);
@@ -47,61 +49,62 @@ export default function DogadajZaslon() {
 
   return (
     <ScrollView contentContainerStyle={stilovi.sadrzaj}>
-      <Text accessibilityRole="header" style={[stilovi.naslov, { color: colors.text }]}>
-        {nazivVrste(pojava.vrsta)}
-      </Text>
-      <Link
-        href={`/kolegiji/${kolegij.id}`}
-        style={[stilovi.oznaka, stil.poveznica, { color: colors.primary }]}
-      >
-        {kolegij.naziv}
-      </Link>
-      {stanje && (
-        <Text style={[stilovi.oznaka, { color: otkazano ? colors.pogreska : colors.primary }]}>
-          {stanje}
-        </Text>
-      )}
-      <Text style={[stilovi.tekst, { color: colors.text }]}>{oblikujDanIDatum(datum)}</Text>
-      <Text style={[stilovi.tekst, { color: colors.text }]}>{oblikujRaspon(pojava)}</Text>
-      <Text style={[stilovi.tekst, { color: colors.text }]}>
-        Dvorana: {dvorana || 'nije upisana'}
-      </Text>
-      <Text style={[stilovi.tekst, { color: colors.text }]}>
-        Profesor: {kolegij.profesor || 'nije upisan'}
-      </Text>
-      {izostao && (
-        <Text style={[stilovi.oznaka, { color: colors.pogreska }]}>Izostanak zabilježen</Text>
-      )}
-      {(izostao || (!otkazano && datum <= danas)) && (
-        <Gumb
-          naslov={izostao ? 'Poništi izostanak' : 'Zabilježi izostanak'}
-          onPress={() => (izostao ? obrisiIzostanak : dodajIzostanak)(termin_id, izvorni_datum)}
+      <NaslovKolegija kolegij={kolegij} naslov={nazivVrste(pojava.vrsta)} precrtan={otkazano}>
+        {stanje && <Oznaka vrsta={otkazano ? 'pogreska' : 'naglasak'}>{stanje}</Oznaka>}
+        {izostao && <Oznaka>Izostanak zabilježen</Oznaka>}
+      </NaslovKolegija>
+      <Radnje uvlaka={UVLAKA.ikona}>
+        <Podatak ikona="calendar-outline" naziv="Datum" vrijednost={oblikujDanIDatum(datum)} />
+        <Podatak ikona="time-outline" naziv="Vrijeme" vrijednost={oblikujRaspon(pojava)} />
+        <Podatak ikona="location-outline" naziv="Dvorana" vrijednost={dvorana || 'nije upisana'} />
+        <Podatak
+          ikona="person-outline"
+          naziv="Profesor"
+          vrijednost={kolegij.profesor || 'nije upisan'}
         />
-      )}
-      {stanje && (
-        <Gumb
-          naslov={otkazano ? 'Poništi otkazivanje' : 'Vrati na redovni termin'}
-          onPress={() => ukloniIznimku(termin_id, izvorni_datum)}
+      </Radnje>
+      <Radnje uvlaka={UVLAKA.ikona}>
+        {(izostao || (!otkazano && datum <= danas)) && (
+          <Radnja
+            ikona={izostao ? 'arrow-undo-outline' : 'person-remove-outline'}
+            naslov={izostao ? 'Poništi izostanak' : 'Zabilježi izostanak'}
+            onPress={() => (izostao ? obrisiIzostanak : dodajIzostanak)(termin_id, izvorni_datum)}
+          />
+        )}
+        {stanje && (
+          <Radnja
+            ikona="refresh-outline"
+            naslov={otkazano ? 'Poništi otkazivanje' : 'Vrati na redovni termin'}
+            onPress={() => ukloniIznimku(termin_id, izvorni_datum)}
+          />
+        )}
+        <Radnja
+          ikona="swap-horizontal-outline"
+          naslov="Premjesti ili promijeni dvoranu"
+          opis="Samo za ovaj datum"
+          vodi
+          onPress={() =>
+            router.push({
+              pathname: '/obrasci/termin',
+              params: { id: termin_id, datum: izvorni_datum },
+            })
+          }
         />
-      )}
-      <Gumb
-        naslov="Premjesti ili promijeni dvoranu"
-        onPress={() =>
-          router.push({
-            pathname: '/obrasci/termin',
-            params: { id: termin_id, datum: izvorni_datum },
-          })
-        }
-      />
-      <Gumb
-        naslov="Uredi sve tjedne"
-        onPress={() => router.push({ pathname: '/obrasci/termin', params: { id: termin_id } })}
-      />
-      {!otkazano && <Gumb naslov="Otkaži ovaj termin" opasan onPress={otkazi} />}
+        <Radnja
+          ikona="create-outline"
+          naslov="Uredi sve tjedne"
+          vodi
+          onPress={() => router.push({ pathname: '/obrasci/termin', params: { id: termin_id } })}
+        />
+        {!otkazano && (
+          <Radnja
+            ikona="close-circle-outline"
+            naslov="Otkaži ovaj termin"
+            opasan
+            onPress={otkazi}
+          />
+        )}
+      </Radnje>
     </ScrollView>
   );
 }
-
-const stil = StyleSheet.create({
-  poveznica: { minHeight: NAJMANJI_DODIR, paddingVertical: 10 },
-});

@@ -18,7 +18,7 @@ export function kratica(naziv) {
         .join('');
 }
 
-export const kraticaDana = (datum) => DANI[danUTjednu(datum) - 1].naziv.slice(0, 3).toUpperCase();
+export const kraticaDana = (datum) => DANI[danUTjednu(datum) - 1].naziv.slice(0, 3);
 
 export function oblikujTjedan(od, doDatuma) {
   const [godina, mjesec, dan] = od.split('-').map(Number);

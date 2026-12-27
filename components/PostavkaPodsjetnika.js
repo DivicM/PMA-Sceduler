@@ -33,7 +33,7 @@ export default function PostavkaPodsjetnika() {
         odabrano={podsjetnik}
         onOdaberi={odaberi}
       />
-      <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
+      <Text style={[stilovi.sitno, { color: colors.prigusen }]}>
         Zakazuju se za sljedećih 7 dana. Otvori aplikaciju barem jednom tjedno da se obnove.
       </Text>
     </OkvirPolja>

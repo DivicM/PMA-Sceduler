@@ -8,7 +8,8 @@
 |---|---|
 | `app/_layout.js` | Korijen aplikacije: tema i Drawer (bočni izbornik) |
 | `app/(glavno)/_layout.js` | Stack: detalji i obrasci otvaraju se iznad tabova |
-| `app/(glavno)/(tabs)/_layout.js` | Četiri taba s ikonama |
+| `app/(glavno)/(tabs)/_layout.js` | Četiri nativna taba s ikonama |
+| `components/StogTaba.js` | Zaglavlje svakog taba: naslov, izbornik i pomoćnik |
 | `screens/` | Sadržaj zaslona; datoteke u `app/` samo ga povezuju s rutom |
 | `components/GumbIzbornika.js` | Otvara Drawer iz `headerLeft` |
 | `components/GumbDanas.js` | Vraća na početni tab iz `headerRight` |
@@ -21,15 +22,15 @@
 2. Expo Router adresu povezuje s datotekom `app/(glavno)/kolegiji/[id].js`. Zagrade u nazivu mape znače grupu i ne ulaze u adresu.
 3. Stack dodaje zaslon iznad tabova.
 4. `useLocalSearchParams` vraća `{ id: '1' }`. Parametar je uvijek tekst, pa ga `procitajId` provjerava i pretvara u broj.
-5. `useEffect` preko `navigation.setOptions` postavlja naslov.
+5. Naslov zaglavlja dolazi iz `options` u Stacku, a naziv kolegija piše u bloku na zaslonu. Obrasci pri uređivanju mijenjaju naslov s `navigation.setOptions` u `useEffect`.
 6. Za `/kolegiji/abc` `procitajId` vraća `null` i prikazuje se poruka.
 
 Pohrane u ovoj fazi još nema.
 
 ### Zašto ovako
 
-- **Drawer → Stack → Tabs:** Stack je iznad tabova, pa detalji prekriju traku s tabovima i imaju standardni povratak. Alternativa je zaseban Stack u svakom tabu, ali bi se tada isti detalji morali ponavljati.
-- **Jedno zaglavlje:** Drawer ga skriva za `(glavno)`, a Stack za `(tabs)`. Zaglavlje uvijek crta navigator koji je najbliži zaslonu.
+- **Drawer → Stack → Tabs:** Stack je iznad tabova, pa detalji prekriju traku s tabovima i imaju standardni povratak. Svaki tab ima i svoj mali Stack, ali samo radi zaglavlja. Kad bi detalji bili u njima, isti bi se zasloni morali ponavljati u svakom tabu.
+- **Jedno zaglavlje:** Drawer ga skriva za `(glavno)`, a Stack za `(tabs)`. Nativni tabovi nemaju svoje zaglavlje, pa ga crta `StogTaba`. Zaglavlje uvijek crta navigator koji je najbliži zaslonu.
 - **`dismissTo('/')` umjesto `navigate('/')`:** u ovoj verziji Routera `navigate` dodaje nove tabove iznad detalja, pa bi povratak s Danas ponovno otvorio detalj. `dismissTo` zatvara zaslone dok ne dođe do Danas.
 - **Boje kroz `ThemeProvider`:** zaglavlja, tabovi i vlastite komponente čitaju iste boje s `useTheme`. Alternativa je vlastiti Context, ali bi isti podatak postojao na dva mjesta.
 - **Drawer se povlačenjem otvara samo na tabovima:** na detaljima bi smetao iOS povratku povlačenjem s ruba.
@@ -40,14 +41,14 @@ Pohrane u ovoj fazi još nema.
 `push` dodaje zaslon na stog, `replace` zamjenjuje trenutačni, a `back` uklanja najgornji.
 
 **Zašto je `setOptions` u `useEffect`, a ne izravno u komponenti?**
-Mijenja stanje navigatora, a to je popratni učinak. Tijekom crtanja komponenta ne smije mijenjati drugu komponentu. Učinak se ponavlja samo kad se promijeni `id`.
+Mijenja stanje navigatora, a to je popratni učinak. Tijekom crtanja komponenta ne smije mijenjati drugu komponentu. Učinak se ponavlja samo kad se promijeni neka od njegovih ovisnosti.
 
 **Kako gumb u tabu otvara Drawer kad mu Drawer nije izravni roditelj?**
 Navigacijski objekt ugniježđenog zaslona ima i metode nadređenih navigatora, pa `openDrawer()` dolazi do Drawera.
 
 ### Vježba
 
-U `app/(glavno)/(tabs)/_layout.js` promijeni ikonu taba Menza iz `restaurant` u `fast-food`. Ikona se mijenja i kad je tab odabran i kad nije, jer se naziv s nastavkom `-outline` slaže iz iste vrijednosti.
+U `app/(glavno)/(tabs)/_layout.js` promijeni `sf` taba Menza iz `'fork.knife'` u `{ default: 'cup.and.saucer', selected: 'cup.and.saucer.fill' }`. Na iPhoneu se promijene obična i odabrana ikona. Android i dalje koristi slike iz `src`.
 
 ## Faza 2: kolegiji, SQLite i Context
 
@@ -101,7 +102,7 @@ React uspoređuje reference. `push` mijenja isto polje, pa React ne bi vidio pro
 
 ### Vježba
 
-Dodaj boju "Žuta": u `styles/teme.js` dodaj `{ vrijednost: 'zuta', naziv: 'Žuta' }` u `BOJE_KOLEGIJA` i ključ `zuta` u `kolegiji` obje teme. Obrazac se mijenja sam jer opcije crta s `map`.
+Dodaj boju "Žuta": u `styles/teme.js` dodaj `{ vrijednost: 'zuta', naziv: 'Žuta' }` u `BOJE_KOLEGIJA` i ključ `zuta` u `kolegiji` i `markeri` obje teme. Obrazac se mijenja sam jer opcije crta s `map`.
 
 ## Faza 3: termini, Danas, Tjedan, iznimke i preklapanja
 
@@ -151,7 +152,7 @@ Zaustavlja `setInterval` i uklanja pretplatu na `AppState`. Bez toga bi mjerač 
 
 ### Vježba
 
-U `screens/DogadajZaslon.js` prikaži trajanje: ispod vremena dodaj `<Text>` s tekstom `Trajanje: {pojava.kraj - pojava.pocetak} min` i istim stilom.
+U `screens/DogadajZaslon.js` prikaži trajanje: ispod vremena dodaj `<Podatak ikona="hourglass-outline">Trajanje: {pojava.kraj - pojava.pocetak} min</Podatak>`.
 
 ## Faza 4: ispiti, izostanci i sljedeća obveza
 
@@ -163,7 +164,7 @@ U `screens/DogadajZaslon.js` prikaži trajanje: ispod vremena dodaj `<Text>` s t
 | `screens/DetaljiIspitaZaslon.js` | Detalji, uređivanje i brisanje ispita |
 | `components/PopisIzostanaka.js` | Broj izostanaka, upozorenje i uklanjanje |
 | `hooks/useRasporedRazdoblja.js` | Raspored za zadane datume, zajednički za Danas i Tjedan |
-| `logika/raspored.js` | `nadiSljedecu` pronalazi sljedeće predavanje ili ispit |
+| `logika/sada.js` | `nadiSadaIliIduce` pronalazi što traje ili što je iduće |
 | `logika/izostanci.js` | Tekst i upozorenje o broju izostanaka |
 
 ### Put podatka od dodira do pohrane i zaslona
@@ -173,7 +174,7 @@ U `screens/DogadajZaslon.js` prikaži trajanje: ispod vremena dodaj `<Text>` s t
 3. Nakon uspješnog zapisa mijenja se stanje, a kartica prikazuje "Izostanak zabilježen".
 4. Detalji kolegija broje izostanke svih termina tog kolegija i uspoređuju ih s dopuštenim brojem.
 
-"Sljedeće predavanje" i "Idući kolokvij" ne koriste mrežu. `nadiSljedecu` računa iz podataka koji su pri pokretanju učitani iz SQLitea i mijenjaju se tek nakon uspješnog zapisa.
+Blok na vrhu zaslona Danas ne koristi mrežu. `nadiSadaIliIduce` računa iz podataka koji su pri pokretanju učitani iz SQLitea i mijenjaju se tek nakon uspješnog zapisa.
 
 ### Zašto ovako
 
@@ -191,11 +192,11 @@ Skupina promjena koja uspije u cijelosti ili se u cijelosti poništi. Koristi se
 Tako se zna na kojem je satu student izostao i ne može se isti sat zabilježiti dvaput. Kolegij se dobiva preko termina.
 
 **Kako aplikacija zna da je predavanje već počelo?**
-`useSada` svakih 30 sekundi daje novo vrijeme. `nadiSljedecu` uzima prvi termin čiji je početak kasniji od trenutačne minute.
+`useSada` svakih 30 sekundi daje novo vrijeme. `nadiSadaIliIduce` uspoređuje trenutačnu minutu s početkom i krajem svakog termina.
 
 ### Vježba
 
-U `screens/DanasZaslon.js` u polje `PRETRAGE` dodaj `{ vrsta: 'vjezbe', naziv: 'Sljedeće vježbe', prazno: 'Nema sljedećih vježbi.' }`. Novi gumb radi bez druge izmjene.
+U `logika/izostanci.js` promijeni tekst upozorenja "Dosegnut je dopušteni broj izostanaka." i pogledaj ga na detaljima kolegija koji ima najveći dopušteni broj izostanaka. Zatim pokreni `npm test` i pronađi test koji to primjećuje.
 
 ## Faza 5: praznici, lokalna kopija, Postavke i tema
 
@@ -301,6 +302,8 @@ U `components/Fotografije.js` promijeni `quality: 0.8` u `0.3`, dodaj istu sliku
 |---|---|
 | `logika/udaljenost.js` | Zračna udaljenost (haversinova formula), ispis i provjera spremljene lokacije |
 | `components/lokacija.js` | Dozvola, uključenost usluga lokacije i jedno očitanje s ograničenim čekanjem |
+| `components/OdabirNaKarti.js`, `components/KartaFaksa.js` | Odabir faksa dodirom na karti i mali prikaz u Postavkama |
+| `logika/karta.js` | Pretvara našu lokaciju u oblik koji traži karta i natrag |
 | `components/LokacijaFaksa.js`, `components/UdaljenostFaksa.js` | Spremanje faksa u Postavkama i gumb "Koliko sam daleko?" na Danas |
 | `logika/fokus.js` | Pravila sesije: kada mobitel leži, odgoda, pokretanje, pauza i trajanje |
 | `hooks/useFokus.js` | Akcelerometar, budan zaslon, odlazak u pozadinu i čišćenje pretplata |
@@ -322,6 +325,9 @@ U `components/Fotografije.js` promijeni `quality: 0.8` u `0.3`, dodaj istu sliku
 - **`Math.abs(z)`:** mobitel može ležati zaslonom gore ili dolje, a predznak ovisi i o platformi.
 - **Pretplata ovisi i o `useIsFocused`:** kartice ostaju u memoriji pa čišćenje samo pri uklanjanju zaslona nije dovoljno.
 - **Lokacija se čita jednom, na dodir:** praćenje u pozadini trošilo bi bateriju i tražilo širu dozvolu.
+- **Karta (`react-native-maps`):** faks se može odabrati i od kuće, a ne samo na licu mjesta. Biblioteka nije na početnom popisu; dodana je jer React Native nema svoju kartu, a ova radi u Expo Go. Na iPhoneu koristi Apple karte. Samostalna Android aplikacija trebala bi Google Maps ključ.
+- **Karta bez interneta:** podloga se ne učita, ali spremljena lokacija i udaljenost i dalje rade.
+- **Lokacija s karte ima točnost 0:** student je mjesto odabrao sam, pa nema pogreške GPS-a.
 - **Točnosti se zbrajaju:** i lokacija faksa i trenutačna lokacija imaju svoju pogrešku.
 - **Ogledni podaci upisuju se u jednoj transakciji:** ako jedan upis ne uspije, baza ostaje prazna. Uvjet da je prazna provjerava se i u bazi, a ne samo na gumbu.
 
@@ -542,6 +548,71 @@ Zadnje preuzeto stanje i datum preuzimanja. Ako kopije nema, vidi poruku i gumb 
 
 U `posluzitelj/src/demoMenza.js` promijeni `IZNOS_RAZDOBLJA` sa 6000 na 8000. Pokreni `npm test`, a zatim u mapi `posluzitelj` `npx wrangler deploy`. Iznos u aplikaciji promijeni se nakon osvježavanja, bez izmjene aplikacije.
 
+## Faza 12: izgled aplikacije
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `styles/teme.js` | Sve boje. `markeri` su podloge blokova, a `kolegiji` jače inačice istih boja |
+| `styles/stilovi.js` | Veličine teksta i zajednički razmaci |
+| `styles/navigacija.js` | Izgled neprozirnih zaglavlja |
+| `app/(glavno)/(tabs)/_layout.js` | Nativna traka tabova |
+| `components/StogTaba.js` | Veliki naslov i stakleno zaglavlje na iOS-u, obično na Androidu |
+| `components/IzborOpcija.js` | Do tri opcije crta kao segmente, a više njih kao oblačiće |
+| `logika/sada.js` | Što traje, što je iduće i koliko se čeka |
+| `components/SadaIliIduce.js` | Istaknuti blok na zaslonu Danas |
+| `components/Radnje.js` | Grupirani popis redova i radnji |
+| `components/Plocica.js` | Obojena pločica s kraticom kolegija ili ikonom |
+| `components/Oznaka.js` | Status u kapsuli, npr. "Otkazano" |
+| `components/Odjeljak.js` | Naslov odjeljka s mogućom radnjom, npr. "Dodaj" |
+| `components/Iksica.js` | Stanje u obliku kartice |
+
+### Put podatka do zaslona
+
+1. `useSada` daje današnji datum i trenutačnu minutu, a `useRaspored` termine, iznimke i ispite.
+2. `nadiSadaIliIduce` vraća ono što traje, a ako ne traje ništa, prvo iduće. Otkazano preskače.
+3. `SadaIliIduce` iz početka i kraja računa preostalo vrijeme i širinu trake.
+4. Boja pločice je `colors.kolegiji[kolegij.boja]`. U bazi piše samo `zelena`, a nijansu bira tema.
+5. Dodir na blok otvara detalje događaja.
+
+### Zašto ovako
+
+- **Uzor je GitHub Mobile:** površine su neutralne, a boja se pojavljuje samo na pločicama, statusima i u mreži tjedna. Nijanse su iz GitHubove javne palete Primer ili su joj prilagođene. Prije su cijele kartice bile obojene, pa se nije vidjelo što je važno.
+- **Isti red svugdje:** pločica, sitan opis, podebljan naziv i podatak desno. Oko uvijek zna gdje tražiti.
+- **Boja znači kolegij:** isti kolegij ima istu boju na zaslonima Danas i Tjedan, u popisu i na detaljima. Naziv ili kratica uvijek su napisani, pa se raspored može čitati i bez razlikovanja boja.
+- **Plava je za radnje, zelena za ono što traje, crvena za otkazivanje, brisanje i upozorenja:** po boji se vidi što se može dodirnuti, a što je opasno.
+- **Jedan istaknuti element:** na zaslonu Danas to je blok koji odgovara na pitanje "što imam sada". Ostalo je mirnije.
+- **Nativni tabovi (`expo-router/native-tabs`):** traku crta sam sustav. Na iOS-u 26 i novijem to je Liquid Glass koji pluta, a na Androidu Material traka. Ručno crtana traka samo bi imitirala staklo i ne bi pratila postavke pristupačnosti. Dio su Expo Routera, pa nema nove biblioteke.
+- **Traka se ne skuplja (`minimizeBehavior="never"`):** svi tabovi ostaju dostupni jednim dodirom i dok se skrola.
+- **Staklo samo na navigaciji:** sadržaj ima pune podloge, pa je tekst čitljiv bez obzira na to što je ispod njega.
+- **Obrasci kao listovi:** `presentation: 'modal'` pokazuje da je unos zaseban zadatak. Povlačenje je isključeno da se unos slučajno ne izgubi.
+- **Slike za ikone na Androidu:** SF Symbols postoje samo na iOS-u, a Material ikone tražile bi paket `expo-symbols`.
+- **Tema vrijedi i za sustav:** `Appearance.setColorScheme` prenosi odabir iz Postavki na traku, tipkovnicu i dijaloge.
+- **Font uređaja:** izgleda prirodno na iOS-u i Androidu, prati veličinu teksta iz postavki i ne traži novu biblioteku.
+- **Kontrast se testira:** `sada.test.js` računa omjer za tekst i podloge obje teme i traži najmanje 4,5 : 1.
+
+### Moguća pitanja
+
+**Zašto `useMenza` provjerava `useIsFocused`?**
+Nativni tabovi crtaju sva četiri zaslona odmah. Bez provjere bi se stanje dohvaćalo pri svakom pokretanju, i kad student ne otvori Menzu.
+
+**Zašto Tjedan nema veliki naslov?**
+Dani u tjednu lijepe se za vrh `ScrollView`-a. Ispod prozirnog zaglavlja bi se sakrili, pa Tjedan ima neprozirno.
+
+**Zašto se u bazu sprema naziv boje, a ne `#C6EFBE`?**
+Svijetla i tamna tema trebaju različite nijanse. Uz naziv se izgled mijenja u jednoj datoteci, bez izmjene baze.
+
+**Kako blok zna da je vrijeme prošlo?**
+`useSada` osvježava minutu. Promjena stanja ponovno iscrtava zaslon, a preostalo vrijeme računa se iznova i nigdje se ne sprema.
+
+**Što dobivaš komponentom `Radnje` umjesto više gumba?**
+Sve radnje imaju isti izgled, visinu za dodir i oznaku za čitač zaslona. Glavni gumb ostaje samo za najvažniju radnju.
+
+### Vježba
+
+U `styles/teme.js` promijeni `zelena` unutar `markeri` svijetle teme u `#EAF7C4`. Zeleni blokovi promijene se u mreži tjedna. Zatim stavi `#2A3EB1`, pokreni `npm test` i objasni zašto test kontrasta pada.
+
 ## Gdje je koje gradivo
 
 | Vježba | Gradivo | Gdje se vidi |
@@ -550,7 +621,7 @@ U `posluzitelj/src/demoMenza.js` promijeni `IZNOS_RAZDOBLJA` sa 6000 na 8000. Po
 | P02 | Komponente, props, stanje, `map`, callback roditelju, nepromjenjivo ažuriranje | `components/IzborOpcija.js`, `screens/KolegijiZaslon.js`, `context/RasporedContext.js` |
 | P03 | Stilovi, Flexbox, širina zaslona, tipkovnica, sigurna područja, pristupačnost | `styles/stilovi.js`, `screens/TjedanZaslon.js`, `components/Obrazac.js`, `components/Gumb.js` |
 | P04 | Expo Router, `Link`, `push`, `back`, `replace`, dinamičke rute, nepostojeći ID | `components/KarticaKolegija.js`, `screens/ObrazacKolegijaZaslon.js`, `screens/DetaljiKolegijaZaslon.js`, `logika/id.js` |
-| P05 | Drawer, Stack i Tabs, ikone, `headerLeft`, `headerRight`, `setOptions` | `app/_layout.js`, `app/(glavno)/_layout.js`, `app/(glavno)/(tabs)/_layout.js`, `screens/DetaljiKolegijaZaslon.js` |
+| P05 | Drawer, Stack i Tabs, ikone, `headerLeft`, `headerRight`, `setOptions` | `app/_layout.js`, `app/(glavno)/_layout.js`, `app/(glavno)/(tabs)/_layout.js`, `components/StogTaba.js`, `screens/ObrazacKolegijaZaslon.js` |
 | P06 | `fetch`, `response.ok`, JSON, čišćenje učinka, `try/catch/finally`, `FlatList`, stanja prikaza | `api/mreza.js`, `hooks/usePraznici.js`, `screens/PrazniciZaslon.js` |
 | P07 | Context, AsyncStorage, `useRef` kao zaštita upisa, SQLite, SecureStore, preuzimanje datoteke | `context/PostavkeContext.js`, `storage/postavke.js`, `hooks/useZapis.js`, `storage/baza.js`, `storage/uredaj.js`, `storage/prilozi.js` |
 | P08 | Dozvole, galerija, kamera, datoteke, lokacija, akcelerometar | `components/dozvola.js`, `components/Fotografije.js`, `storage/prilozi.js`, `components/lokacija.js`, `hooks/useFokus.js` |

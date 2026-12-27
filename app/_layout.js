@@ -8,6 +8,7 @@ import GumbIzbornika from '../components/GumbIzbornika';
 import Podsjetnici from '../components/Podsjetnici';
 import { PostavkeProvider, usePostavke } from '../context/PostavkeContext';
 import { RasporedProvider } from '../context/RasporedContext';
+import { opcijeZaglavlja } from '../styles/navigacija';
 import { svijetlaTema, tamnaTema } from '../styles/teme';
 
 const ikona = (name) =>
@@ -20,6 +21,19 @@ const opcijeGlavnog = ({ route }) => ({
   headerShown: false,
   drawerIcon: ikona('calendar-outline'),
   swipeEnabled: (getFocusedRouteNameFromRoute(route) ?? '(tabs)') === '(tabs)',
+});
+
+const opcijeIzbornika = (boje) => ({
+  ...opcijeZaglavlja(boje),
+  headerLeft: () => <GumbIzbornika />,
+  headerLeftContainerStyle: { paddingLeft: 8 },
+  headerTitleAlign: 'center',
+  drawerStyle: { backgroundColor: boje.background },
+  drawerActiveTintColor: boje.primary,
+  drawerActiveBackgroundColor: boje.naglasakBlagi,
+  drawerInactiveTintColor: boje.text,
+  drawerItemStyle: { borderRadius: 26 },
+  drawerLabelStyle: { fontSize: 16, fontWeight: '600' },
 });
 
 export default function KorijenskiLayout() {
@@ -35,12 +49,15 @@ function Navigacija() {
   const temaUredaja = useColorScheme();
   const tamna = (tema === 'auto' ? temaUredaja : tema) === 'dark';
 
+  const temaPrikaza = tamna ? tamnaTema : svijetlaTema;
+  const boje = temaPrikaza.colors;
+
   return (
-    <ThemeProvider value={tamna ? tamnaTema : svijetlaTema}>
+    <ThemeProvider value={temaPrikaza}>
       <StatusBar style={tamna ? 'light' : 'dark'} />
       <RasporedProvider>
         <Podsjetnici />
-        <Drawer screenOptions={{ headerLeft: () => <GumbIzbornika /> }}>
+        <Drawer screenOptions={opcijeIzbornika(boje)}>
           <Drawer.Screen name="(glavno)" options={opcijeGlavnog} />
           <Drawer.Screen
             name="racun"

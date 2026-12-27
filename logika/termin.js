@@ -27,7 +27,7 @@ export const opisiTermin = (termin) =>
     termin.dvorana,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
 export const pomakniPocetak = (unos, pocetak) => ({
   ...unos,

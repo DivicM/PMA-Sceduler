@@ -1,9 +1,11 @@
 import { useTheme } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from 'react-native';
 import { oblikujDanIDatum } from '../logika/datum';
 import { opisiIzostanke } from '../logika/izostanci';
 import { stilovi } from '../styles/stilovi';
-import Gumb from './Gumb';
+import Napomena from './Napomena';
+import Odjeljak from './Odjeljak';
+import Radnje, { Radnja } from './Radnje';
 import { potvrdi } from './potvrdi';
 
 export default function PopisIzostanaka({ izostanci, dopusteno, onObrisi }) {
@@ -21,31 +23,22 @@ export default function PopisIzostanaka({ izostanci, dopusteno, onObrisi }) {
   }
 
   return (
-    <View style={stil.popis}>
-      <Text accessibilityRole="header" style={[stilovi.oznaka, { color: colors.text }]}>
-        {tekst}
-      </Text>
-      {upozorenje && (
-        <Text style={[stilovi.oznaka, { color: colors.pogreska }]}>{upozorenje}</Text>
+    <Odjeljak naslov="Izostanci">
+      <Text style={[stilovi.tekst, { color: colors.text }]}>{tekst}</Text>
+      {upozorenje && <Napomena vazna>{upozorenje}</Napomena>}
+      {izostanci.length > 0 && (
+        <Radnje>
+          {izostanci.map((izostanak) => (
+            <Radnja
+              key={`${izostanak.termin_id}-${izostanak.datum}`}
+              naslov={oblikujDanIDatum(izostanak.datum)}
+              desno="Ukloni"
+              accessibilityLabel={`Ukloni izostanak, ${oblikujDanIDatum(izostanak.datum)}`}
+              onPress={() => ukloni(izostanak)}
+            />
+          ))}
+        </Radnje>
       )}
-      {izostanci.map((izostanak) => (
-        <View key={`${izostanak.termin_id}-${izostanak.datum}`} style={stil.red}>
-          <Text style={[stilovi.tekst, stil.datum, { color: colors.text }]}>
-            {oblikujDanIDatum(izostanak.datum)}
-          </Text>
-          <Gumb
-            naslov="Ukloni"
-            accessibilityLabel={`Ukloni izostanak, ${oblikujDanIDatum(izostanak.datum)}`}
-            onPress={() => ukloni(izostanak)}
-          />
-        </View>
-      ))}
-    </View>
+    </Odjeljak>
   );
 }
-
-const stil = StyleSheet.create({
-  popis: { gap: 8 },
-  red: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  datum: { flex: 1 },
-});

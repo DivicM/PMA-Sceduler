@@ -1,5 +1,5 @@
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { stilovi } from '../styles/stilovi';
 
@@ -16,7 +16,7 @@ export default function Obrazac({ children }) {
           automaticallyAdjustKeyboardInsets
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={stilovi.sadrzaj}
+          contentContainerStyle={[stilovi.sadrzaj, stil.razmak]}
         >
           {children}
         </ScrollView>
@@ -24,3 +24,5 @@ export default function Obrazac({ children }) {
     </SafeAreaView>
   );
 }
+
+const stil = StyleSheet.create({ razmak: { gap: 18 } });

@@ -4,13 +4,28 @@ import { oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
 import { opisiStanje, rutaPojave } from '../logika/raspored';
 import { nazivVrste } from '../logika/termin';
 import { kratica } from '../logika/tjedan';
+import { stilovi } from '../styles/stilovi';
 
 const KRATKE_VRSTE = { predavanje: 'Pred.', vjezbe: 'Vježbe', ispit: 'Ispit' };
 const KRATKA_STANJA = { otkazano: 'Otkazano', premjesteno: 'Promjena' };
 
+function izgled(pojava, boja, colors) {
+  if (pojava.stanje === 'otkazano') {
+    return { podloga: 'transparent', rub: colors.border, tekst: colors.prigusen };
+  }
+  if (pojava.vrsta === 'ispit') {
+    return {
+      podloga: colors.kolegiji[boja],
+      rub: colors.kolegiji[boja],
+      tekst: colors.naPrimarnoj,
+    };
+  }
+  return { podloga: colors.markeri[boja], rub: `${colors.kolegiji[boja]}66`, tekst: colors.text };
+}
+
 export default function BlokPojave({ pojava, kolegij, izostao, polozaj }) {
   const { colors } = useTheme();
-  const boja = colors.kolegiji[kolegij.boja];
+  const { podloga, rub, tekst } = izgled(pojava, kolegij.boja, colors);
   const otkazano = pojava.stanje === 'otkazano';
   const oznaka = KRATKA_STANJA[pojava.stanje] ?? (izostao ? 'Izostanak' : null);
   const opis = [
@@ -31,15 +46,13 @@ export default function BlokPojave({ pojava, kolegij, izostao, polozaj }) {
         style={StyleSheet.flatten([
           stil.blok,
           polozaj,
-          { backgroundColor: colors.card, borderColor: boja },
-          pojava.vrsta === 'ispit' && stil.ispit,
-          otkazano && stil.otkazano,
+          { backgroundColor: podloga, borderColor: rub },
         ])}
       >
         <Text
           numberOfLines={1}
           maxFontSizeMultiplier={1.2}
-          style={[stil.naziv, otkazano && stil.precrtano, { color: colors.text }]}
+          style={[stil.naziv, otkazano && stilovi.precrtano, { color: tekst }]}
         >
           {kratica(kolegij.naziv)}
         </Text>
@@ -47,27 +60,15 @@ export default function BlokPojave({ pojava, kolegij, izostao, polozaj }) {
           <Text
             numberOfLines={1}
             maxFontSizeMultiplier={1.2}
-            style={[
-              stil.tekst,
-              stil.oznaka,
-              { color: pojava.stanje === 'premjesteno' ? colors.primary : colors.pogreska },
-            ]}
+            style={[stil.tekst, stil.oznaka, { color: otkazano ? colors.pogreska : tekst }]}
           >
             {oznaka}
           </Text>
         )}
-        <Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.2}
-          style={[stil.tekst, { color: colors.text }]}
-        >
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[stil.tekst, { color: tekst }]}>
           {KRATKE_VRSTE[pojava.vrsta]}
         </Text>
-        <Text
-          numberOfLines={2}
-          maxFontSizeMultiplier={1.2}
-          style={[stil.tekst, { color: colors.prigusen }]}
-        >
+        <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={[stil.tekst, { color: tekst }]}>
           {pojava.dvorana}
         </Text>
       </Pressable>
@@ -79,16 +80,13 @@ const stil = StyleSheet.create({
   blok: {
     position: 'absolute',
     overflow: 'hidden',
-    paddingHorizontal: 3,
-    paddingVertical: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 3,
     borderWidth: 1,
-    borderLeftWidth: 4,
-    borderRadius: 6,
+    borderRadius: 8,
+    borderCurve: 'continuous',
   },
-  ispit: { borderWidth: 2, borderLeftWidth: 4 },
-  otkazano: { borderStyle: 'dashed' },
-  naziv: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
-  tekst: { fontSize: 11, lineHeight: 15 },
-  oznaka: { fontWeight: '700' },
-  precrtano: { textDecorationLine: 'line-through' },
+  naziv: { fontSize: 15, lineHeight: 19, fontWeight: '700' },
+  tekst: { fontSize: 12, lineHeight: 15 },
+  oznaka: { fontSize: 11, fontWeight: '700' },
 });

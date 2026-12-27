@@ -1,29 +1,28 @@
 import { Link, useTheme } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { NAJMANJI_DODIR, stilovi } from '../styles/stilovi';
+import { stilovi } from '../styles/stilovi';
 import GumbOmiljeni from './GumbOmiljeni';
+import Plocica from './Plocica';
 
 export default function KarticaKolegija({ kolegij, omiljen, onPromijeniOmiljeni }) {
   const { colors } = useTheme();
   const { id, naziv, profesor, boja } = kolegij;
 
   return (
-    <View
-      style={[
-        stil.kartica,
-        {
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          borderLeftColor: colors.kolegiji[boja],
-        },
-      ]}
-    >
+    <View style={stil.red}>
       <Link href={`/kolegiji/${id}`} asChild>
-        <Pressable accessibilityHint="Otvara detalje kolegija" style={stil.sadrzaj}>
-          <Text style={[stilovi.tekst, stil.naziv, { color: colors.text }]}>{naziv}</Text>
-          {profesor !== '' && (
-            <Text style={[stilovi.tekst, { color: colors.prigusen }]}>{profesor}</Text>
-          )}
+        <Pressable
+          accessibilityLabel={[naziv, profesor].filter(Boolean).join(', ')}
+          accessibilityHint="Otvara detalje kolegija"
+          style={stil.sadrzaj}
+        >
+          <Plocica boja={boja} naziv={naziv} />
+          <View style={stilovi.ispuna}>
+            {profesor !== '' && (
+              <Text style={[stilovi.sitno, { color: colors.prigusen }]}>{profesor}</Text>
+            )}
+            <Text style={[stilovi.oznaka, { color: colors.text }]}>{naziv}</Text>
+          </View>
         </Pressable>
       </Link>
       <GumbOmiljeni naziv={naziv} omiljen={omiljen} onPress={() => onPromijeniOmiljeni(id)} />
@@ -32,20 +31,14 @@ export default function KarticaKolegija({ kolegij, omiljen, onPromijeniOmiljeni 
 }
 
 const stil = StyleSheet.create({
-  kartica: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingRight: 4,
-    borderWidth: 1,
-    borderLeftWidth: 8,
-    borderRadius: 10,
-  },
+  red: { flexDirection: 'row', alignItems: 'center', paddingRight: 6 },
   sadrzaj: {
     flex: 1,
-    minHeight: NAJMANJI_DODIR,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 68,
+    paddingLeft: 16,
     paddingVertical: 10,
   },
-  naziv: { fontWeight: '600' },
 });

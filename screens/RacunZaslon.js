@@ -3,9 +3,12 @@ import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { preuzmiRaspored } from '../api/racun';
 import Gumb from '../components/Gumb';
+import Napomena from '../components/Napomena';
 import Obrazac from '../components/Obrazac';
+import Podatak from '../components/Podatak';
 import Polje from '../components/Polje';
 import { potvrdi } from '../components/potvrdi';
+import Radnje, { UVLAKA } from '../components/Radnje';
 import { usePostavke } from '../context/PostavkeContext';
 import { useRaspored } from '../context/RasporedContext';
 import { izDatea, oblikujDatum } from '../logika/datum';
@@ -77,25 +80,29 @@ export default function RacunZaslon() {
 
   return (
     <Obrazac>
-      <Text accessibilityRole="header" style={[stilovi.naslov, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[stilovi.veliki, { color: colors.text }]}>
         {racun ? 'Prijavljeni račun' : 'Demo prijava'}
       </Text>
-      <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
+      <Napomena>
         Ovo je simulacija, a ne prava AAI@EduHr prijava. Raspored i stanje menze su izmišljeni i
         dolaze s demo poslužitelja aplikacije. Adresa ostaje na ovom uređaju i nikome se ne šalje.
-      </Text>
+      </Napomena>
       {racun ? (
         <>
-          <Text style={[stilovi.oznaka, { color: colors.text }]}>{racun.adresa}</Text>
-          <Text style={[stilovi.tekst, { color: colors.text }]}>
-            Raspored preuzet: {oblikujDatum(racun.osvjezeno)}
-          </Text>
+          <Radnje uvlaka={UVLAKA.ikona}>
+            <Podatak ikona="mail-outline" naziv="Adresa" vrijednost={racun.adresa} />
+            <Podatak
+              ikona="calendar-outline"
+              naziv="Raspored preuzet"
+              vrijednost={oblikujDatum(racun.osvjezeno)}
+            />
+          </Radnje>
           <Gumb
             naslov={preuzima ? 'Preuzimam raspored…' : 'Preuzmi ponovno'}
             onemogucen={onemogucen}
             onPress={() => preuzmi(racun.adresa)}
           />
-          <Gumb naslov="Odjavi se" onemogucen={onemogucen} onPress={odjavi} />
+          <Gumb naslov="Odjavi se" sporedan onemogucen={onemogucen} onPress={odjavi} />
         </>
       ) : (
         <>
@@ -117,7 +124,7 @@ export default function RacunZaslon() {
             returnKeyType="go"
             maxLength={254}
           />
-          <Text style={[stilovi.tekst, { color: colors.prigusen }]}>Lozinka nije potrebna.</Text>
+          <Text style={[stilovi.sitno, { color: colors.prigusen }]}>Lozinka nije potrebna.</Text>
           <Gumb
             naslov={preuzima ? 'Preuzimam raspored…' : 'Prijavi se'}
             onemogucen={onemogucen}

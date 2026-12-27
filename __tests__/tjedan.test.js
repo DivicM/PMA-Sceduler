@@ -29,7 +29,7 @@ test('naslov tjedna unutar mjeseca, preko mjeseca i preko godine', () => {
   expect(oblikujTjedan('2026-10-05', '2026-10-09')).toBe('5. – 9. 10. 2026.');
   expect(oblikujTjedan('2026-09-28', '2026-10-02')).toBe('28. 9. – 2. 10. 2026.');
   expect(oblikujTjedan('2026-12-28', '2027-01-01')).toBe('28. 12. 2026. – 1. 1. 2027.');
-  expect(kraticaDana('2026-10-08')).toBe('ČET');
+  expect(kraticaDana('2026-10-08')).toBe('Čet');
 });
 
 test('vikend se prikazuje samo kad ima događaj', () => {

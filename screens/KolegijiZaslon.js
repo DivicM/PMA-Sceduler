@@ -1,10 +1,11 @@
 import { useRouter, useTheme } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Gumb from '../components/Gumb';
 import IzborOpcija from '../components/IzborOpcija';
 import KarticaKolegija from '../components/KarticaKolegija';
 import PrazanRaspored from '../components/PrazanRaspored';
+import Radnje, { UVLAKA } from '../components/Radnje';
 import { useRaspored } from '../context/RasporedContext';
 import { stilovi } from '../styles/stilovi';
 
@@ -25,22 +26,36 @@ export default function KolegijiZaslon() {
     filtar === 'svi' ? kolegiji : kolegiji.filter(({ id }) => omiljeni.includes(id));
 
   return (
-    <ScrollView contentContainerStyle={stilovi.sadrzaj}>
-      <Gumb naslov="Dodaj kolegij" onPress={() => router.push('/obrasci/kolegij')} />
-      <IzborOpcija
-        oznaka="Prikaz kolegija"
-        opcije={FILTRI}
-        odabrano={filtar}
-        onOdaberi={setFiltar}
-      />
-      {prikazani.map((kolegij) => (
-        <KarticaKolegija
-          key={kolegij.id}
-          kolegij={kolegij}
-          omiljen={omiljeni.includes(kolegij.id)}
-          onPromijeniOmiljeni={promijeniOmiljeni}
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={stilovi.sadrzaj}
+    >
+      <View style={stil.vrh}>
+        <IzborOpcija
+          oznaka="Prikaz kolegija"
+          opcije={FILTRI}
+          odabrano={filtar}
+          onOdaberi={setFiltar}
         />
-      ))}
+        <Gumb
+          naslov="Dodaj"
+          ikona="add"
+          accessibilityLabel="Dodaj kolegij"
+          onPress={() => router.push('/obrasci/kolegij')}
+        />
+      </View>
+      {prikazani.length > 0 && (
+        <Radnje uvlaka={UVLAKA.plocica}>
+          {prikazani.map((kolegij) => (
+            <KarticaKolegija
+              key={kolegij.id}
+              kolegij={kolegij}
+              omiljen={omiljeni.includes(kolegij.id)}
+              onPromijeniOmiljeni={promijeniOmiljeni}
+            />
+          ))}
+        </Radnje>
+      )}
       {prikazani.length === 0 && (
         <Text style={[stilovi.tekst, stilovi.sredisnjiTekst, { color: colors.prigusen }]}>
           Nema omiljenih kolegija. Označi ih dodirom na srce.
@@ -49,3 +64,7 @@ export default function KolegijiZaslon() {
     </ScrollView>
   );
 }
+
+const stil = StyleSheet.create({
+  vrh: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+});

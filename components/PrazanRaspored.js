@@ -8,10 +8,14 @@ export default function PrazanRaspored({ naslov }) {
   const { ucitajOglednePodatke } = useRaspored();
 
   return (
-    <Poruka naslov={naslov} opis="Raspored je prazan. Preuzmi ga ili dodaj prvi kolegij.">
+    <Poruka
+      ikona="calendar-outline"
+      naslov={naslov}
+      opis="Raspored je prazan. Preuzmi ga ili dodaj prvi kolegij."
+    >
       <Gumb naslov="Preuzmi AAI@EduHr raspored" onPress={() => router.navigate('/racun')} />
-      <Gumb naslov="Dodaj kolegij" onPress={() => router.push('/obrasci/kolegij')} />
-      <Gumb naslov="Učitaj ogledne podatke" onPress={ucitajOglednePodatke} />
+      <Gumb naslov="Dodaj kolegij" sporedan onPress={() => router.push('/obrasci/kolegij')} />
+      <Gumb naslov="Učitaj ogledne podatke" sporedan onPress={ucitajOglednePodatke} />
     </Poruka>
   );
 }

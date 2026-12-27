@@ -7,31 +7,38 @@ import { stilovi } from '../styles/stilovi';
 export default function KarticaRacuna({ datum, vrijeme, restoran, subvencija, stavke }) {
   const { colors } = useTheme();
   const placeno = Math.max(0, zbrojiStavke(stavke) - subvencija);
+  const redovi = [
+    ...stavke.map(({ naziv, cijena }) => [naziv, oblikujEure(cijena)]),
+    ['Subvencija', `−${oblikujEure(subvencija)}`],
+  ];
 
   return (
-    <View
-      accessible
-      style={[stil.kartica, { backgroundColor: colors.card, borderColor: colors.border }]}
-    >
-      <Text style={[stilovi.oznaka, { color: colors.text }]}>
-        {`${oblikujDanIDatum(datum)} u ${oblikujVrijeme(vrijeme)}`}
+    <View accessible style={stil.racun}>
+      <Text style={[stilovi.sitno, stilovi.brojke, { color: colors.prigusen }]}>
+        {`${restoran}, ${oblikujVrijeme(vrijeme)}`}
       </Text>
-      <Text style={[stilovi.tekst, { color: colors.prigusen }]}>{restoran}</Text>
-      {stavke.map(({ naziv, cijena }, i) => (
-        <View key={i} style={stil.red}>
-          <Text style={[stilovi.tekst, stil.naziv, { color: colors.text }]}>{naziv}</Text>
-          <Text style={[stilovi.tekst, { color: colors.text }]}>{oblikujEure(cijena)}</Text>
-        </View>
-      ))}
-      <Text style={[stilovi.oznaka, { color: colors.text }]}>
-        {`Plaćeno ${oblikujEure(placeno)}, subvencija ${oblikujEure(subvencija)}`}
-      </Text>
+      <View style={stil.red}>
+        <Text style={[stilovi.oznaka, stilovi.ispuna, { color: colors.text }]}>
+          {oblikujDanIDatum(datum)}
+        </Text>
+        <Text style={[stilovi.oznaka, stilovi.brojke, { color: colors.text }]}>
+          {oblikujEure(placeno)}
+        </Text>
+      </View>
+      <View style={stil.stavke}>
+        {redovi.map(([naziv, iznos], i) => (
+          <View key={i} style={stil.red}>
+            <Text style={[stilovi.sitno, stilovi.ispuna, { color: colors.prigusen }]}>{naziv}</Text>
+            <Text style={[stilovi.sitno, stilovi.brojke, { color: colors.prigusen }]}>{iznos}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
 const stil = StyleSheet.create({
-  kartica: { padding: 12, borderWidth: 1, borderRadius: 10, gap: 2 },
+  racun: { padding: 16 },
   red: { flexDirection: 'row', gap: 12 },
-  naziv: { flex: 1 },
+  stavke: { marginTop: 8 },
 });

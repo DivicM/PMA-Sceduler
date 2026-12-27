@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { RADNJE } from '../logika/alati';
 import { izDatea, oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
 import { nazivVrste } from '../logika/termin';
+import { stilovi } from '../styles/stilovi';
 import Gumb from './Gumb';
 import IzborKolegija from './IzborKolegija';
 import IzborOpcija from './IzborOpcija';
@@ -23,7 +24,7 @@ export default function KarticaPromjene({ promjena, pojave, greske = {}, setProm
     .filter((moguca, redni) => redni < NAJVISE_PONUDENIH || moguca.kljuc === kljuc);
 
   return (
-    <View style={[stil.kartica, { borderColor: colors.border }]}>
+    <View style={[stil.kartica, stilovi.ploha, { borderColor: colors.border }]}>
       <OkvirPolja oznaka="Promjena">
         <IzborOpcija
           oznaka="Vrsta promjene"
@@ -88,5 +89,5 @@ export default function KarticaPromjene({ promjena, pojave, greske = {}, setProm
 }
 
 const stil = StyleSheet.create({
-  kartica: { gap: 12, padding: 12, borderWidth: 1, borderRadius: 10 },
+  kartica: { gap: 12, padding: 16, borderWidth: 1 },
 });

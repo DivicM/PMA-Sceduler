@@ -26,7 +26,7 @@ export default function PregledFotografije({ fotografija, onZatvori, onObrisi })
             />
           </ScrollView>
           <View style={stil.gumbi}>
-            <Gumb naslov="Zatvori" onPress={onZatvori} />
+            <Gumb naslov="Zatvori" sporedan onPress={onZatvori} />
             <Gumb naslov="Obriši fotografiju" opasan onPress={onObrisi} />
           </View>
         </SafeAreaView>

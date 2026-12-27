@@ -13,6 +13,7 @@ import OkvirPolja from './OkvirPolja';
 import PoljaVremena from './PoljaVremena';
 import Polje from './Polje';
 import PoljeBiranja from './PoljeBiranja';
+import RedPolja from './RedPolja';
 import { potvrdi, potvrdiPreklapanja } from './potvrdi';
 
 const TRAJANJE_SEMESTRA_DANA = 105;
@@ -108,19 +109,21 @@ export default function ObrazacTermina({ termin, kolegijId }) {
           onOdaberi={promijeni('ponavljanje')}
         />
       </OkvirPolja>
-      <PoljeBiranja
-        oznaka="Vrijedi od"
-        nacin="date"
-        vrijednost={unos.vrijedi_od}
-        onPromijeni={promijeni('vrijedi_od')}
-      />
-      <PoljeBiranja
-        oznaka="Vrijedi do"
-        nacin="date"
-        vrijednost={unos.vrijedi_do}
-        onPromijeni={promijeni('vrijedi_do')}
-        greska={greske.vrijedi_do}
-      />
+      <RedPolja>
+        <PoljeBiranja
+          oznaka="Vrijedi od"
+          nacin="date"
+          vrijednost={unos.vrijedi_od}
+          onPromijeni={promijeni('vrijedi_od')}
+        />
+        <PoljeBiranja
+          oznaka="Vrijedi do"
+          nacin="date"
+          vrijednost={unos.vrijedi_do}
+          onPromijeni={promijeni('vrijedi_do')}
+          greska={greske.vrijedi_do}
+        />
+      </RedPolja>
       <Gumb
         naslov={zauzet ? 'Pričekaj…' : 'Spremi'}
         onemogucen={zauzet}

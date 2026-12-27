@@ -6,6 +6,7 @@ import { izracunajUdaljenost, oblikujUdaljenost } from '../logika/udaljenost';
 import { NAJMANJI_DODIR, stilovi } from '../styles/stilovi';
 import Gumb from './Gumb';
 import { dohvatiLokaciju } from './lokacija';
+import Odjeljak from './Odjeljak';
 
 export default function UdaljenostFaksa() {
   const { colors } = useTheme();
@@ -15,9 +16,11 @@ export default function UdaljenostFaksa() {
 
   if (!faks) {
     return (
-      <Link href="/postavke" style={[stilovi.tekst, stil.poveznica, { color: colors.primary }]}>
-        Spremi lokaciju faksa u Postavkama za izračun udaljenosti
-      </Link>
+      <Odjeljak naslov="Udaljenost do faksa">
+        <Link href="/postavke" style={[stilovi.tekst, stil.poveznica, { color: colors.primary }]}>
+          Spremi lokaciju faksa u Postavkama
+        </Link>
+      </Odjeljak>
     );
   }
 
@@ -28,28 +31,29 @@ export default function UdaljenostFaksa() {
   }
 
   return (
-    <View style={stil.okvir}>
+    <Odjeljak naslov="Udaljenost do faksa">
       <Gumb
+        ikona="location-outline"
+        sporedan
         naslov={trazi ? 'Tražim lokaciju…' : 'Koliko sam daleko?'}
         onemogucen={trazi}
         onPress={izmjeri}
       />
       {polozaj && (
         <View accessibilityLiveRegion="polite">
-          <Text style={[stilovi.oznaka, { color: colors.text }]}>
+          <Text style={[stilovi.naslov, { color: colors.text }]}>
             Do faksa: {oblikujUdaljenost(izracunajUdaljenost(polozaj, faks))}
           </Text>
-          <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
+          <Text style={[stilovi.sitno, { color: colors.prigusen }]}>
             Zračna udaljenost, a ne vrijeme putovanja. Procijenjena točnost: ±
             {oblikujUdaljenost(polozaj.tocnost + faks.tocnost)}.
           </Text>
         </View>
       )}
-    </View>
+    </Odjeljak>
   );
 }
 
 const stil = StyleSheet.create({
-  okvir: { gap: 8 },
   poveznica: { minHeight: NAJMANJI_DODIR, paddingVertical: 10 },
 });

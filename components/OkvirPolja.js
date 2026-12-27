@@ -7,10 +7,10 @@ export default function OkvirPolja({ oznaka, greska, children }) {
 
   return (
     <View style={stil.okvir}>
-      <Text style={[stilovi.oznaka, { color: colors.text }]}>{oznaka}</Text>
+      {oznaka && <Text style={[stilovi.oznaka, { color: colors.text }]}>{oznaka}</Text>}
       {children}
       {greska && (
-        <Text accessibilityLiveRegion="polite" style={[stilovi.tekst, { color: colors.pogreska }]}>
+        <Text accessibilityLiveRegion="polite" style={[stilovi.sitno, { color: colors.pogreska }]}>
           {greska}
         </Text>
       )}

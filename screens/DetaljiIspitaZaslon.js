@@ -1,26 +1,22 @@
-import { Link, useLocalSearchParams, useNavigation, useRouter, useTheme } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
-import Gumb from '../components/Gumb';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView } from 'react-native';
+import NaslovKolegija from '../components/NaslovKolegija';
+import Podatak from '../components/Podatak';
 import Poruka from '../components/Poruka';
 import { potvrdi } from '../components/potvrdi';
+import Radnje, { Radnja, UVLAKA } from '../components/Radnje';
 import { useRaspored } from '../context/RasporedContext';
 import { oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
 import { procitajId } from '../logika/id';
-import { NAJMANJI_DODIR, stilovi } from '../styles/stilovi';
+import { stilovi } from '../styles/stilovi';
 
 export default function DetaljiIspitaZaslon() {
   const id = procitajId(useLocalSearchParams().id);
-  const navigation = useNavigation();
   const router = useRouter();
-  const { colors } = useTheme();
   const { kolegiji, ispiti, obrisiIspit } = useRaspored();
   const [brise, setBrise] = useState(false);
   const ispit = ispiti.find((i) => i.id === id);
-
-  useEffect(() => {
-    if (!brise) navigation.setOptions({ title: ispit?.naziv ?? 'Ispit nije pronađen' });
-  }, [navigation, ispit?.naziv, brise]);
 
   if (!ispit) {
     return brise ? null : (
@@ -46,29 +42,35 @@ export default function DetaljiIspitaZaslon() {
 
   return (
     <ScrollView contentContainerStyle={stilovi.sadrzaj}>
-      <Text accessibilityRole="header" style={[stilovi.naslov, { color: colors.text }]}>
-        {ispit.naziv}
-      </Text>
-      <Link
-        href={`/kolegiji/${kolegij.id}`}
-        style={[stilovi.tekst, stil.poveznica, { color: colors.primary }]}
-      >
-        {kolegij.naziv}
-      </Link>
-      <Text style={[stilovi.tekst, { color: colors.text }]}>{oblikujDanIDatum(ispit.datum)}</Text>
-      <Text style={[stilovi.tekst, { color: colors.text }]}>{oblikujRaspon(ispit)}</Text>
-      <Text style={[stilovi.tekst, { color: colors.text }]}>
-        Dvorana: {ispit.dvorana || 'nije upisana'}
-      </Text>
-      <Gumb
-        naslov="Uredi ispit"
-        onPress={() => router.push({ pathname: '/obrasci/ispit', params: { id } })}
-      />
-      <Gumb naslov="Obriši ispit" opasan onemogucen={brise} onPress={obrisi} />
+      <NaslovKolegija kolegij={kolegij} naslov={ispit.naziv} />
+      <Radnje uvlaka={UVLAKA.ikona}>
+        <Podatak
+          ikona="calendar-outline"
+          naziv="Datum"
+          vrijednost={oblikujDanIDatum(ispit.datum)}
+        />
+        <Podatak ikona="time-outline" naziv="Vrijeme" vrijednost={oblikujRaspon(ispit)} />
+        <Podatak
+          ikona="location-outline"
+          naziv="Dvorana"
+          vrijednost={ispit.dvorana || 'nije upisana'}
+        />
+      </Radnje>
+      <Radnje uvlaka={UVLAKA.ikona}>
+        <Radnja
+          ikona="create-outline"
+          naslov="Uredi ispit"
+          vodi
+          onPress={() => router.push({ pathname: '/obrasci/ispit', params: { id } })}
+        />
+        <Radnja
+          ikona="trash-outline"
+          naslov="Obriši ispit"
+          opasan
+          disabled={brise}
+          onPress={obrisi}
+        />
+      </Radnje>
     </ScrollView>
   );
 }
-
-const stil = StyleSheet.create({
-  poveznica: { minHeight: NAJMANJI_DODIR, paddingVertical: 10 },
-});

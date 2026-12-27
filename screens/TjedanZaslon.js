@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import Gumb from '../components/Gumb';
 import GumbStrelica from '../components/GumbStrelica';
 import MrezaTjedna from '../components/MrezaTjedna';
+import Napomena from '../components/Napomena';
 import OznakaPraznika from '../components/OznakaPraznika';
 import PoljeBiranja from '../components/PoljeBiranja';
 import PrazanRaspored from '../components/PrazanRaspored';
@@ -37,14 +38,18 @@ export default function TjedanZaslon() {
   const pomakni = (broj) => setOdabrani((prije) => dodajDane(prije ?? danas, broj));
 
   return (
-    <ScrollView stickyHeaderIndices={[1]} contentContainerStyle={stil.sadrzaj}>
+    <ScrollView
+      stickyHeaderIndices={[1]}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={stil.sadrzaj}
+    >
       <View style={stil.vrh}>
         <View style={stil.red}>
           <GumbStrelica smjer="back" naslov="Prethodni tjedan" onPress={() => pomakni(-7)} />
           <Text
             accessibilityRole="header"
             accessibilityLiveRegion="polite"
-            style={[stilovi.oznaka, stilovi.sredisnjiTekst, stil.naslov, { color: colors.text }]}
+            style={[stilovi.naslov, stilovi.sredisnjiTekst, stilovi.ispuna, { color: colors.text }]}
           >
             {oblikujTjedan(od, dani.at(-1))}
           </Text>
@@ -53,15 +58,14 @@ export default function TjedanZaslon() {
         <View style={[stil.red, stil.odabir]}>
           <PoljeBiranja
             oznaka="Idi na datum"
+            bezNatpisa
             nacin="date"
             vrijednost={datum}
             onPromijeni={setOdabrani}
           />
-          <Gumb
-            naslov="Ovaj tjedan"
-            onemogucen={od === pocetakTjedna(danas)}
-            onPress={() => setOdabrani(null)}
-          />
+          {od !== pocetakTjedna(danas) && (
+            <Gumb naslov="Ovaj tjedan" sporedan onPress={() => setOdabrani(null)} />
+          )}
         </View>
         {dani
           .filter((dan) => neradni.has(dan))
@@ -69,9 +73,7 @@ export default function TjedanZaslon() {
             <OznakaPraznika key={dan} naziv={`${neradni.get(dan)} (${nazivDana(dan)})`} />
           ))}
         {nedostupno && (
-          <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
-            Praznici nisu učitani, pa neradni dani nisu označeni.
-          </Text>
+          <Napomena>Praznici nisu učitani, pa neradni dani nisu označeni.</Napomena>
         )}
         {stavke.length === 0 && (
           <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
@@ -100,6 +102,5 @@ const stil = StyleSheet.create({
   sadrzaj: { paddingHorizontal: 8, paddingBottom: 16 },
   vrh: { gap: 8, paddingVertical: 8 },
   red: { flexDirection: 'row', alignItems: 'center' },
-  naslov: { flex: 1 },
-  odabir: { flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
+  odabir: { flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
 });

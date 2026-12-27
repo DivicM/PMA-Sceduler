@@ -2,18 +2,24 @@ import { useTheme } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import Gumb from '../components/Gumb';
+import GumbStrelica from '../components/GumbStrelica';
 import Poruka from '../components/Poruka';
 import { usePraznici } from '../hooks/usePraznici';
 import { nazivDana, oblikujDatum } from '../logika/datum';
 import { stilovi } from '../styles/stilovi';
 
-function RedPraznika({ datum, naziv }) {
+function RedPraznika({ datum, naziv, prvi, zadnji }) {
   const { colors } = useTheme();
 
   return (
     <View
       accessible
-      style={[stil.red, { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[
+        stil.red,
+        { backgroundColor: colors.card, borderColor: colors.border },
+        prvi && stil.prvi,
+        zadnji && stil.zadnji,
+      ]}
     >
       <Text style={[stilovi.oznaka, { color: colors.text }]}>{naziv}</Text>
       <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
@@ -49,15 +55,17 @@ export default function PrazniciZaslon() {
       <FlatList
         data={praznici}
         keyExtractor={({ datum }) => datum}
-        renderItem={({ item }) => <RedPraznika {...item} />}
-        contentContainerStyle={stilovi.sadrzaj}
+        renderItem={({ item, index }) => (
+          <RedPraznika {...item} prvi={index === 0} zadnji={index === praznici.length - 1} />
+        )}
+        contentContainerStyle={stil.popis}
         ListHeaderComponent={
           kopija && (
             <View style={stil.kopija}>
               <Text style={[stilovi.tekst, { color: colors.text }]}>
                 Prikazani su podaci spremljeni {oblikujDatum(kopija.spremljeno)} {kopija.razlog}
               </Text>
-              <Gumb naslov="Pokušaj ponovno" onPress={pokusajPonovno} />
+              <Gumb naslov="Pokušaj ponovno" sporedan onPress={pokusajPonovno} />
             </View>
           )
         }
@@ -73,17 +81,17 @@ export default function PrazniciZaslon() {
   return (
     <View style={stilovi.ispuna}>
       <View style={stil.godine}>
-        <Gumb
-          naslov="Prethodna"
-          accessibilityLabel="Prethodna godina"
+        <GumbStrelica
+          smjer="back"
+          naslov="Prethodna godina"
           onPress={() => setGodina(godina - 1)}
         />
         <Text accessibilityRole="header" style={[stilovi.naslov, { color: colors.text }]}>
           {godina}.
         </Text>
-        <Gumb
-          naslov="Sljedeća"
-          accessibilityLabel="Sljedeća godina"
+        <GumbStrelica
+          smjer="forward"
+          naslov="Sljedeća godina"
           onPress={() => setGodina(godina + 1)}
         />
       </View>
@@ -95,13 +103,19 @@ export default function PrazniciZaslon() {
 const stil = StyleSheet.create({
   godine: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingHorizontal: 8,
+    paddingTop: 8,
   },
-  kopija: { gap: 8 },
-  red: { paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderRadius: 10 },
+  popis: { padding: 16, paddingBottom: 32 },
+  kopija: { gap: 8, marginBottom: 12 },
+  red: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderCurve: 'continuous',
+  },
+  prvi: { borderTopLeftRadius: 26, borderTopRightRadius: 26 },
+  zadnji: { borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderBottomWidth: 0 },
 });

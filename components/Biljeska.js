@@ -77,6 +77,7 @@ export default function Biljeska({ kolegijId }) {
     <>
       <Polje
         oznaka="Bilješka"
+        bezNatpisa
         value={tekst}
         onChangeText={setTekst}
         multiline
@@ -86,6 +87,7 @@ export default function Biljeska({ kolegijId }) {
       />
       <Gumb
         naslov={promijenjeno ? 'Spremi bilješku' : 'Bilješka je spremljena'}
+        sporedan={!promijenjeno}
         onemogucen={!promijenjeno}
         onPress={spremi}
       />

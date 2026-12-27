@@ -17,7 +17,15 @@ const NACINI = {
   time: { uPrikaz: minuteUDate, izPrikaza: minuteIzDatea, oblikuj: oblikujVrijeme },
 };
 
-export default function PoljeBiranja({ oznaka, nacin, vrijednost, pocetna, onPromijeni, greska }) {
+export default function PoljeBiranja({
+  oznaka,
+  bezNatpisa = false,
+  nacin,
+  vrijednost,
+  pocetna,
+  onPromijeni,
+  greska,
+}) {
   const { colors, dark } = useTheme();
   const { uPrikaz, izPrikaza, oblikuj } = NACINI[nacin];
   const prazno = vrijednost === null;
@@ -30,7 +38,7 @@ export default function PoljeBiranja({ oznaka, nacin, vrijednost, pocetna, onPro
   };
 
   return (
-    <OkvirPolja oznaka={oznaka} greska={greska}>
+    <OkvirPolja oznaka={bezNatpisa ? null : oznaka} greska={greska}>
       {!naAndroidu && !prazno ? (
         <DateTimePicker
           {...biranje}
@@ -50,7 +58,7 @@ export default function PoljeBiranja({ oznaka, nacin, vrijednost, pocetna, onPro
               ? DateTimePickerAndroid.open({ ...biranje, is24Hour: true, firstDayOfWeek: 1 })
               : onPromijeni(pocetna)
           }
-          style={[stil.gumb, { backgroundColor: colors.card, borderColor: colors.border }]}
+          style={[stil.gumb, stilovi.polje, { backgroundColor: colors.card }]}
         >
           <Text style={[stilovi.tekst, { color: colors.text }]}>{ispis}</Text>
         </Pressable>
@@ -62,10 +70,8 @@ export default function PoljeBiranja({ oznaka, nacin, vrijednost, pocetna, onPro
 const stil = StyleSheet.create({
   izbornik: { alignSelf: 'flex-start', minHeight: NAJMANJI_DODIR },
   gumb: {
-    minHeight: NAJMANJI_DODIR,
+    minHeight: 50,
     justifyContent: 'center',
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderRadius: 10,
+    paddingHorizontal: 16,
   },
 });

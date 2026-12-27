@@ -1,12 +1,13 @@
 import { pomakniPocetak } from '../logika/termin';
 import PoljeBiranja from './PoljeBiranja';
+import RedPolja from './RedPolja';
 
 const POCETNO_VRIJEME = 480;
 const TRAJANJE = 90;
 
 export default function PoljaVremena({ unos, setUnos, promijeni, greska, greskaPocetka }) {
   return (
-    <>
+    <RedPolja>
       <PoljeBiranja
         oznaka="Početak"
         nacin="time"
@@ -23,6 +24,6 @@ export default function PoljaVremena({ unos, setUnos, promijeni, greska, greskaP
         onPromijeni={promijeni('kraj')}
         greska={greska}
       />
-    </>
+    </RedPolja>
   );
 }

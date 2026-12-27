@@ -51,7 +51,7 @@ export default function FokusZaslon() {
           }}
           greska={greska}
         />
-        <Gumb naslov="Pokreni učenje" onemogucen={priprema} onPress={kreni} />
+        <Gumb naslov="Pokreni učenje" ikona="play" onemogucen={priprema} onPress={kreni} />
       </ScrollView>
     );
   }
@@ -115,7 +115,7 @@ export default function FokusZaslon() {
       )}
       <View style={stil.gumbi}>
         {!senzor && (
-          <Gumb naslov={tece ? 'Pauziraj' : 'Nastavi'} onPress={tece ? pauziraj : pokreni} />
+          <Gumb naslov={tece ? 'Pauziraj' : 'Nastavi'} sporedan onPress={tece ? pauziraj : pokreni} />
         )}
         <Gumb naslov="Završi i spremi" onemogucen={sprema || !kolegij} onPress={zavrsi} />
         <Gumb naslov="Odbaci" opasan onemogucen={sprema} onPress={odbaci} />

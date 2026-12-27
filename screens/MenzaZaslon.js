@@ -1,12 +1,15 @@
 import { useRouter, useTheme } from 'expo-router';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, Text } from 'react-native';
 import Gumb from '../components/Gumb';
+import Iksica from '../components/Iksica';
 import KarticaRacuna from '../components/KarticaRacuna';
+import Napomena from '../components/Napomena';
+import Odjeljak from '../components/Odjeljak';
 import Poruka from '../components/Poruka';
+import Radnje from '../components/Radnje';
 import { usePostavke } from '../context/PostavkeContext';
 import { useMenza } from '../hooks/useMenza';
 import { oblikujDatum } from '../logika/datum';
-import { oblikujEure } from '../logika/preuzeto';
 import { stilovi } from '../styles/stilovi';
 
 export default function MenzaZaslon() {
@@ -17,7 +20,11 @@ export default function MenzaZaslon() {
 
   if (!racun) {
     return (
-      <Poruka naslov="Stanje na X-ici" opis="Za demo stanje prijavi se AAI@EduHr adresom.">
+      <Poruka
+        ikona="restaurant-outline"
+        naslov="Stanje na X-ici"
+        opis="Za demo stanje prijavi se AAI@EduHr adresom."
+      >
         <Gumb naslov="Otvori prijavu" onPress={() => router.navigate('/racun')} />
       </Poruka>
     );
@@ -37,6 +44,7 @@ export default function MenzaZaslon() {
 
   return (
     <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={stilovi.sadrzaj}
       refreshControl={
         <RefreshControl
@@ -47,41 +55,35 @@ export default function MenzaZaslon() {
         />
       }
     >
-      <View
-        accessible
-        style={[stil.stanje, { backgroundColor: colors.card, borderColor: colors.border }]}
-      >
-        <Text style={[stilovi.tekst, { color: colors.prigusen }]}>Raspoloživo na X-ici</Text>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={[stil.iznos, { color: colors.primary }]}>
-          {oblikujEure(menza.raspolozivo)}
-        </Text>
-        <Text style={[stilovi.tekst, stilovi.sredisnjiTekst, { color: colors.text }]}>
-          {`od ${oblikujEure(menza.iznos)} za ${oblikujDatum(menza.od)} – ${oblikujDatum(menza.doDatuma)}`}
-        </Text>
-      </View>
-      <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
-        Demo podaci: iznosi i računi su izmišljeni.
-      </Text>
+      <Iksica
+        raspolozivo={menza.raspolozivo}
+        iznos={menza.iznos}
+        od={menza.od}
+        doDatuma={menza.doDatuma}
+      />
+      <Napomena>Demo podaci: iznosi i računi su izmišljeni.</Napomena>
       {izKopije && (
-        <Text style={[stilovi.oznaka, { color: colors.pogreska }]}>
+        <Napomena vazna>
           {`Novo stanje nije dostupno. Prikazano je ono od ${oblikujDatum(preuzeto)}`}
-        </Text>
+        </Napomena>
       )}
-      <Gumb naslov={ucitava ? 'Osvježavam…' : 'Osvježi'} onemogucen={ucitava} onPress={osvjezi} />
-      <Text accessibilityRole="header" style={[stilovi.naslov, { color: colors.text }]}>
-        Zadnji računi
-      </Text>
-      {menza.racuni.map(({ id, ...podaci }) => (
-        <KarticaRacuna key={id} {...podaci} />
-      ))}
-      {menza.racuni.length === 0 && (
-        <Text style={[stilovi.tekst, { color: colors.prigusen }]}>Nema računa.</Text>
-      )}
+      <Odjeljak
+        naslov="Zadnji računi"
+        radnja={{
+          naslov: ucitava ? 'Osvježavam…' : 'Osvježi',
+          onPress: ucitava ? undefined : osvjezi,
+        }}
+      >
+        {menza.racuni.length === 0 ? (
+          <Text style={[stilovi.tekst, { color: colors.prigusen }]}>Nema računa.</Text>
+        ) : (
+          <Radnje>
+            {menza.racuni.map(({ id, ...podaci }) => (
+              <KarticaRacuna key={id} {...podaci} />
+            ))}
+          </Radnje>
+        )}
+      </Odjeljak>
     </ScrollView>
   );
 }
-
-const stil = StyleSheet.create({
-  stanje: { alignItems: 'center', padding: 16, borderWidth: 1, borderRadius: 10, gap: 4 },
-  iznos: { fontSize: 44, fontWeight: '700' },
-});
