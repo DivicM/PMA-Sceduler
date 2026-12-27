@@ -1,4 +1,6 @@
 import { procitajId } from '../logika/id';
+import { provjeriIspit } from '../logika/ispit';
+import { opisiIzostanke } from '../logika/izostanci';
 import { poredajKolegije, provjeriKolegij } from '../logika/kolegij';
 import { pomakniPocetak, provjeriTermin } from '../logika/termin';
 
@@ -53,4 +55,22 @@ test('hrvatski poredak ne mijenja izvorno polje', () => {
 test('ID iz adrese', () => {
   expect(procitajId('12')).toBe(12);
   for (const id of ['0', '-1', '1.5', 'abc', '', undefined]) expect(procitajId(id)).toBe(null);
+});
+
+test('provjera ispita', () => {
+  const unos = { naziv: ' 1. kolokvij ', kolegij_id: 1, pocetak: 600, kraj: 690, dvorana: '' };
+  expect(provjeriIspit(unos)).toMatchObject({ ispravno: true, zapis: { naziv: '1. kolokvij' } });
+  expect(
+    Object.keys(provjeriIspit({ ...unos, naziv: ' ', kolegij_id: null, kraj: 500 }).greske).sort()
+  ).toEqual(['kolegij_id', 'kraj', 'naziv']);
+});
+
+test.each([
+  [1, null, 'Izostanci: 1', null],
+  [0, 0, 'Izostanci: 0 od dopuštenih 0', null],
+  [2, 3, 'Izostanci: 2 od dopuštenih 3', null],
+  [3, 3, 'Izostanci: 3 od dopuštenih 3', 'Dosegnut je dopušteni broj izostanaka.'],
+  [4, 3, 'Izostanci: 4 od dopuštenih 3', 'Prekoračen je dopušteni broj izostanaka.'],
+])('izostanci: %s uz dopuštenih %s', (broj, dopusteno, tekst, upozorenje) => {
+  expect(opisiIzostanke(broj, dopusteno)).toEqual({ tekst, upozorenje });
 });

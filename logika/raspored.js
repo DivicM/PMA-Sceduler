@@ -44,7 +44,25 @@ function slozPojavu(termin, izvorni_datum, iznimka) {
 const poVremenu = (a, b) =>
   (a.datum > b.datum) - (a.datum < b.datum) || a.pocetak - b.pocetak || a.kraj - b.kraj;
 
-export function slozRaspored({ termini, iznimke, od, doDatuma }) {
+const slozIspit = ({ id, kolegij_id, naziv, datum, pocetak, kraj, dvorana }) => ({
+  kljuc: `ispit-${id}`,
+  ispit_id: id,
+  kolegij_id,
+  vrsta: 'ispit',
+  naziv,
+  izvorni_datum: datum,
+  datum,
+  pocetak,
+  kraj,
+  dvorana,
+  stanje: 'redovno',
+});
+
+export function slozRaspored({ termini, iznimke, ispiti = [], od, doDatuma }) {
+  const ispitiURasponu = ispiti
+    .filter(({ datum }) => datum >= od && datum <= doDatuma)
+    .map(slozIspit);
+
   return termini
     .flatMap((termin) => {
       const poDatumu = new Map(
@@ -67,10 +85,27 @@ export function slozRaspored({ termini, iznimke, od, doDatuma }) {
 
       return [...naSvomDatumu, ...premjestene];
     })
+    .concat(ispitiURasponu)
     .sort(poVremenu);
 }
 
 const odrzavaSe = ({ stanje }) => stanje !== 'otkazano';
+
+export function nadiSljedecu({ termini, iznimke, ispiti }, vrsta, danas, minuta) {
+  const doDatuma = [
+    danas,
+    ...termini.map(({ vrijedi_do }) => vrijedi_do),
+    ...iznimke.map(({ novi_datum }) => novi_datum ?? danas),
+    ...ispiti.map(({ datum }) => datum),
+  ].reduce((zadnji, datum) => (datum > zadnji ? datum : zadnji));
+
+  return slozRaspored({ termini, iznimke, ispiti, od: danas, doDatuma }).find(
+    (pojava) =>
+      pojava.vrsta === vrsta &&
+      odrzavaSe(pojava) &&
+      (pojava.datum > danas || pojava.pocetak > minuta)
+  );
+}
 
 export function nadiPreklapanja(nove, postojece) {
   const poDatumu = new Map();
@@ -90,7 +125,8 @@ export function nadiPreklapanja(nove, postojece) {
 export function opisiPreklapanja(preklapanja, kolegiji) {
   const [prvo] = preklapanja;
   const { naziv } = kolegiji.find(({ id }) => id === prvo.kolegij_id);
-  const opis = `${naziv}: ${oblikujDanIDatum(prvo.datum)}, ${oblikujRaspon(prvo)}`;
+  const puniNaziv = prvo.naziv ? `${naziv}, ${prvo.naziv}` : naziv;
+  const opis = `${puniNaziv}: ${oblikujDanIDatum(prvo.datum)}, ${oblikujRaspon(prvo)}`;
   return preklapanja.length === 1
     ? opis
     : `${opis}\nUkupan broj preklapanja: ${preklapanja.length}`;

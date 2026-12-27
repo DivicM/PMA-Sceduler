@@ -150,4 +150,48 @@ Zaustavlja `setInterval` i uklanja pretplatu na `AppState`. Bez toga bi mjerač 
 
 ### Vježba
 
-U `screens/TjedanZaslon.js` sakrij dane bez termina: prije `dani.map` dodaj `.filter((dan) => pojave.some(({ datum }) => datum === dan))`.
+U `screens/TjedanZaslon.js` sakrij dane bez termina: prije `dani.map` dodaj `.filter((dan) => stavke.some(({ pojava }) => pojava.datum === dan))`.
+
+## Faza 4: ispiti, izostanci i sljedeća obveza
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `screens/ObrazacIspitaZaslon.js` | Unos i uređivanje kolokvija ili ispita |
+| `screens/DetaljiIspitaZaslon.js` | Detalji, uređivanje i brisanje ispita |
+| `components/PopisIzostanaka.js` | Broj izostanaka, upozorenje i uklanjanje |
+| `hooks/useRasporedRazdoblja.js` | Raspored za zadane datume, zajednički za Danas i Tjedan |
+| `logika/raspored.js` | `nadiSljedecu` pronalazi sljedeće predavanje ili ispit |
+| `logika/izostanci.js` | Tekst i upozorenje o broju izostanaka |
+
+### Put podatka od dodira do pohrane i zaslona
+
+1. Na današnjem ili prošlom terminu dodir na "Zabilježi izostanak" poziva `dodajIzostanak` iz Contexta.
+2. `storage/baza.js` upisuje ID termina i izvorni datum u tablicu `izostanci`.
+3. Nakon uspješnog zapisa mijenja se stanje, a kartica prikazuje "Izostanak zabilježen".
+4. Detalji kolegija broje izostanke svih termina tog kolegija i uspoređuju ih s dopuštenim brojem.
+
+"Sljedeće predavanje" i "Idući kolokvij" ne koriste mrežu. `nadiSljedecu` računa iz podataka koji su pri pokretanju učitani iz SQLitea i mijenjaju se tek nakon uspješnog zapisa.
+
+### Zašto ovako
+
+- **Ispit u rasporedu ima isti oblik kao termin:** zato ista funkcija provjerava preklapanje predavanja, vježbi i ispita. Alternativa su zasebne provjere za svaku kombinaciju.
+- **Broj izostanaka se ne sprema, nego broji:** spremljeni broj mogao bi se razići s popisom datuma.
+- **Otkazivanje termina i brisanje izostanka su jedna transakcija:** ako jedan korak ne uspije, poništava se i drugi. Tako ne može ostati izostanak s predavanja koje nije održano.
+- **`UNIQUE (termin_id, datum)`:** baza odbija dvostruki izostanak čak i ako bi se u aplikaciji potkrala pogreška.
+
+### Moguća pitanja
+
+**Što je transakcija i gdje je koristiš?**
+Skupina promjena koja uspije u cijelosti ili se u cijelosti poništi. Koristi se u `otkaziPojavu` i pri stvaranju tablica.
+
+**Zašto se izostanak veže uz termin i datum, a ne samo uz kolegij?**
+Tako se zna na kojem je satu student izostao i ne može se isti sat zabilježiti dvaput. Kolegij se dobiva preko termina.
+
+**Kako aplikacija zna da je predavanje već počelo?**
+`useSada` svakih 30 sekundi daje novo vrijeme. `nadiSljedecu` uzima prvi termin čiji je početak kasniji od trenutačne minute.
+
+### Vježba
+
+U `screens/DanasZaslon.js` u polje `PRETRAGE` dodaj `{ vrsta: 'vjezbe', naziv: 'Sljedeće vježbe', prazno: 'Nema sljedećih vježbi.' }`. Novi gumb radi bez druge izmjene.

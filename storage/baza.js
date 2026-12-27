@@ -106,6 +106,7 @@ const STUPCI = {
     'vrijedi_od',
     'vrijedi_do',
   ],
+  ispiti: ['kolegij_id', 'naziv', 'datum', 'pocetak', 'kraj', 'dvorana'],
 };
 
 async function dohvatiZapise(tablica) {
@@ -153,6 +154,36 @@ export async function dohvatiIznimke() {
     `SELECT termin_id, izvorni_datum, vrsta, novi_datum, novi_pocetak, novi_kraj, nova_dvorana
      FROM iznimke`
   );
+}
+
+export const dohvatiIspite = () => dohvatiZapise('ispiti');
+export const spremiIspit = (ispit) => spremiZapis('ispiti', ispit);
+export const obrisiIspit = (id) => obrisiZapis('ispiti', id);
+
+export async function dohvatiIzostanke() {
+  const baza = await dohvatiBazu();
+  return baza.getAllAsync('SELECT termin_id, datum FROM izostanci ORDER BY datum');
+}
+
+export async function dodajIzostanak(termin_id, datum) {
+  const baza = await dohvatiBazu();
+  await baza.runAsync('INSERT INTO izostanci (termin_id, datum) VALUES (?, ?)', [termin_id, datum]);
+}
+
+export async function obrisiIzostanak(termin_id, datum) {
+  const baza = await dohvatiBazu();
+  await baza.runAsync('DELETE FROM izostanci WHERE termin_id = ? AND datum = ?', [
+    termin_id,
+    datum,
+  ]);
+}
+
+export async function otkaziPojavu(termin_id, izvorni_datum) {
+  const baza = await dohvatiBazu();
+  await baza.withTransactionAsync(async () => {
+    await spremiIznimku({ termin_id, izvorni_datum, vrsta: 'otkazano' });
+    await obrisiIzostanak(termin_id, izvorni_datum);
+  });
 }
 
 export async function spremiIznimku(iznimka) {

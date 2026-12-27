@@ -2,6 +2,7 @@ import {
   jePojava,
   nadiPauze,
   nadiPreklapanja,
+  nadiSljedecu,
   opisiPreklapanja,
   slobodnaRazdoblja,
   slozRaspored,
@@ -165,5 +166,49 @@ describe('slobodna razdoblja', () => {
   test('pauze su samo između termina', () => {
     expect(nadiPauze([zauzeto(600, 720), zauzeto(780, 900)])).toEqual([{ pocetak: 720, kraj: 780 }]);
     expect(nadiPauze([zauzeto(600, 720, 'otkazano')])).toEqual([]);
+  });
+});
+
+describe('ispiti i sljedeća obveza', () => {
+  const ispit = {
+    id: 3,
+    kolegij_id: 10,
+    naziv: '1. kolokvij',
+    datum: '2026-10-05',
+    pocetak: 660,
+    kraj: 750,
+    dvorana: '',
+  };
+  const podaci = { termini: [termin], iznimke: [], ispiti: [ispit] };
+
+  test('ispit ulazi u raspored i preklapa se s terminom', () => {
+    const raspon = { od: '2026-10-05', doDatuma: '2026-10-05' };
+    const pojave = slozRaspored({ ...podaci, ...raspon });
+    expect(pojave.map(({ vrsta }) => vrsta)).toEqual(['predavanje', 'ispit']);
+    expect(nadiPreklapanja([pojave[0]], [pojave[1]])).toHaveLength(1);
+    expect(opisiPreklapanja([pojave[1]], [{ id: 10, naziv: 'Baze' }])).toMatch(/^Baze, 1\. kolokvij:/);
+  });
+
+  test('sljedeća je ona koja još nije počela', () => {
+    expect(nadiSljedecu(podaci, 'predavanje', '2026-10-05', 599).datum).toBe('2026-10-05');
+    expect(nadiSljedecu(podaci, 'predavanje', '2026-10-05', 600).datum).toBe('2026-10-12');
+    expect(nadiSljedecu(podaci, 'ispit', '2026-10-05', 600).ispit_id).toBe(3);
+    expect(nadiSljedecu(podaci, 'ispit', '2026-10-05', 660)).toBeUndefined();
+  });
+
+  test('preskače otkazano i nalazi premješteno iza kraja semestra', () => {
+    const otkazano = { termin_id: 1, izvorni_datum: '2026-10-12', vrsta: 'otkazano' };
+    expect(
+      nadiSljedecu({ ...podaci, iznimke: [otkazano] }, 'predavanje', '2026-10-06', 0).datum
+    ).toBe('2026-10-19');
+    const kasno = { ...premjestaj, izvorni_datum: '2027-01-25', novi_datum: '2027-02-10' };
+    expect(
+      nadiSljedecu({ ...podaci, iznimke: [kasno] }, 'predavanje', '2027-02-01', 0).datum
+    ).toBe('2027-02-10');
+  });
+
+  test('prazan raspored', () => {
+    const prazno = { termini: [], iznimke: [], ispiti: [] };
+    expect(nadiSljedecu(prazno, 'predavanje', '2026-10-05', 0)).toBeUndefined();
   });
 });

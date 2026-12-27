@@ -3,25 +3,41 @@ import { useEffect } from 'react';
 import { Text } from 'react-native';
 import { useRaspored } from '../context/RasporedContext';
 import { useObrazac } from '../hooks/useObrazac';
-import { oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
-import { nadiPreklapanja, opisiPreklapanja, slozRaspored } from '../logika/raspored';
-import { nazivVrste, pomakniPocetak, provjeriPremjestaj } from '../logika/termin';
+import { izDatea, oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
+import { slozRaspored } from '../logika/raspored';
+import { nazivVrste, provjeriPremjestaj } from '../logika/termin';
 import { stilovi } from '../styles/stilovi';
 import Gumb from './Gumb';
 import Obrazac from './Obrazac';
+import PoljaVremena from './PoljaVremena';
 import Polje from './Polje';
 import PoljeBiranja from './PoljeBiranja';
-import { potvrdi } from './potvrdi';
+import { potvrdi, potvrdiPreklapanja } from './potvrdi';
 
 export default function ObrazacIznimke({ termin, datum }) {
   const navigation = useNavigation();
   const router = useRouter();
   const { colors } = useTheme();
-  const { kolegiji, termini, iznimke, spremiIznimku, ukloniIznimku } = useRaspored();
+  const {
+    kolegiji,
+    termini,
+    iznimke,
+    ispiti,
+    izostanci,
+    spremiIznimku,
+    ukloniIznimku,
+    otkaziPojavu,
+    dodajIzostanak,
+    obrisiIzostanak,
+  } = useRaspored();
   const kolegij = kolegiji.find(({ id }) => id === termin.kolegij_id);
   const iznimka = iznimke.find(
     ({ termin_id, izvorni_datum }) => termin_id === termin.id && izvorni_datum === datum
   );
+  const izostao = izostanci.some(
+    (izostanak) => izostanak.termin_id === termin.id && izostanak.datum === datum
+  );
+  const odrzanoIliDanas = (iznimka?.novi_datum ?? datum) <= izDatea(new Date());
   const { unos, setUnos, greske, zauzet, promijeni, predaj, izvrsi } = useObrazac({
     datum: iznimka?.novi_datum ?? datum,
     pocetak: iznimka?.novi_pocetak ?? termin.pocetak,
@@ -37,21 +53,14 @@ export default function ObrazacIznimke({ termin, datum }) {
     const ostale = slozRaspored({
       termini,
       iznimke,
+      ispiti,
       od: zapis.datum,
       doDatuma: zapis.datum,
     }).filter(
       ({ termin_id, izvorni_datum }) => termin_id !== termin.id || izvorni_datum !== datum
     );
-    const preklapanja = nadiPreklapanja([zapis], ostale);
-    const nastavi =
-      preklapanja.length === 0 ||
-      (await potvrdi({
-        naslov: 'Termin se preklapa',
-        opis: opisiPreklapanja(preklapanja, kolegiji),
-        gumb: 'Spremi svejedno',
-      }));
+    if (!(await potvrdiPreklapanja([zapis], ostale, kolegiji))) return false;
 
-    if (!nastavi) return false;
     return zavrsi(
       spremiIznimku({
         termin_id: termin.id,
@@ -79,10 +88,7 @@ export default function ObrazacIznimke({ termin, datum }) {
         gumb: 'Otkaži termin',
         opasno: true,
       });
-      return (
-        potvrdeno &&
-        zavrsi(spremiIznimku({ termin_id: termin.id, izvorni_datum: datum, vrsta: 'otkazano' }))
-      );
+      return potvrdeno && zavrsi(otkaziPojavu(termin.id, datum));
     });
 
   return (
@@ -100,25 +106,22 @@ export default function ObrazacIznimke({ termin, datum }) {
           onPress={() => izvrsi(() => zavrsi(ukloniIznimku(termin.id, datum)))}
         />
       )}
+      {(izostao || (odrzanoIliDanas && iznimka?.vrsta !== 'otkazano')) && (
+        <Gumb
+          naslov={izostao ? 'Poništi izostanak' : 'Zabilježi izostanak'}
+          onemogucen={zauzet}
+          onPress={() =>
+            izvrsi(() => zavrsi((izostao ? obrisiIzostanak : dodajIzostanak)(termin.id, datum)))
+          }
+        />
+      )}
       <PoljeBiranja
         oznaka="Novi datum"
         nacin="date"
         vrijednost={unos.datum}
         onPromijeni={promijeni('datum')}
       />
-      <PoljeBiranja
-        oznaka="Početak"
-        nacin="time"
-        vrijednost={unos.pocetak}
-        onPromijeni={(pocetak) => setUnos((prije) => pomakniPocetak(prije, pocetak))}
-      />
-      <PoljeBiranja
-        oznaka="Kraj"
-        nacin="time"
-        vrijednost={unos.kraj}
-        onPromijeni={promijeni('kraj')}
-        greska={greske.kraj}
-      />
+      <PoljaVremena unos={unos} setUnos={setUnos} promijeni={promijeni} greska={greske.kraj} />
       <Polje
         oznaka="Dvorana (neobavezno)"
         value={unos.dvorana}

@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Gumb from '../components/Gumb';
 import KarticaPojave from '../components/KarticaPojave';
-import { useRaspored } from '../context/RasporedContext';
+import { useRasporedRazdoblja } from '../hooks/useRasporedRazdoblja';
 import { useSada } from '../hooks/useSada';
 import { dodajDane, izDatea, oblikujDanIDatum, oblikujDatum, pocetakTjedna } from '../logika/datum';
-import { slozRaspored } from '../logika/raspored';
 import { stilovi } from '../styles/stilovi';
 
 const SIRINA_DVA_STUPCA = 700;
@@ -14,12 +13,11 @@ const SIRINA_DVA_STUPCA = 700;
 export default function TjedanZaslon() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const { kolegiji, termini, iznimke } = useRaspored();
   const [pomak, setPomak] = useState(0);
   const danas = izDatea(useSada());
   const od = dodajDane(pocetakTjedna(danas), pomak * 7);
   const doDatuma = dodajDane(od, 6);
-  const pojave = slozRaspored({ termini, iznimke, od, doDatuma });
+  const stavke = useRasporedRazdoblja(od, doDatuma);
   const dani = Array.from({ length: 7 }, (_, i) => dodajDane(od, i));
 
   return (
@@ -37,7 +35,7 @@ export default function TjedanZaslon() {
       </View>
       <View style={stil.dani}>
         {dani.map((dan) => {
-          const pojaveDana = pojave.filter(({ datum }) => datum === dan);
+          const stavkeDana = stavke.filter(({ pojava }) => pojava.datum === dan);
           return (
             <View key={dan} style={[stil.dan, width >= SIRINA_DVA_STUPCA && stil.polovica]}>
               <Text
@@ -47,14 +45,10 @@ export default function TjedanZaslon() {
                 {oblikujDanIDatum(dan)}
                 {dan === danas && ' (danas)'}
               </Text>
-              {pojaveDana.map((pojava) => (
-                <KarticaPojave
-                  key={pojava.kljuc}
-                  pojava={pojava}
-                  kolegij={kolegiji.find(({ id }) => id === pojava.kolegij_id)}
-                />
+              {stavkeDana.map((stavka) => (
+                <KarticaPojave key={stavka.pojava.kljuc} {...stavka} />
               ))}
-              {pojaveDana.length === 0 && (
+              {stavkeDana.length === 0 && (
                 <Text style={[stilovi.tekst, { color: colors.prigusen }]}>Nema termina</Text>
               )}
             </View>

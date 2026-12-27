@@ -1,3 +1,5 @@
+import { rezultat } from './provjera';
+
 export const NAJDULJI_NAZIV = 100;
 
 export function provjeriKolegij({ naziv, profesor, boja, izostanci }) {
@@ -12,7 +14,7 @@ export function provjeriKolegij({ naziv, profesor, boja, izostanci }) {
   if (!zapis.naziv) greske.naziv = 'Upiši naziv kolegija.';
   if (!/^\d{0,2}$/.test(izostanci.trim())) greske.izostanci = 'Upiši cijeli broj od 0 do 99.';
 
-  return { zapis, greske, ispravno: Object.keys(greske).length === 0 };
+  return rezultat(zapis, greske);
 }
 
 export function poredajKolegije(kolegiji) {

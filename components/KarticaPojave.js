@@ -1,12 +1,18 @@
 import { Link, useTheme } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { oblikujDatum, oblikujRaspon } from '../logika/datum';
+import { oblikujDanIDatum, oblikujDatum, oblikujRaspon } from '../logika/datum';
 import { nazivVrste } from '../logika/termin';
 import { NAJMANJI_DODIR, stilovi } from '../styles/stilovi';
 
-export default function KarticaPojave({ pojava, kolegij, uTijeku = false }) {
+export default function KarticaPojave({
+  pojava,
+  kolegij,
+  uTijeku = false,
+  izostao = false,
+  prikaziDatum = false,
+}) {
   const { colors } = useTheme();
-  const { termin_id, datum, izvorni_datum, vrsta, dvorana, stanje } = pojava;
+  const { termin_id, ispit_id, naziv, datum, izvorni_datum, vrsta, dvorana, stanje } = pojava;
   const otkazano = stanje === 'otkazano';
   const oznaka = {
     otkazano: 'Otkazano',
@@ -18,11 +24,17 @@ export default function KarticaPojave({ pojava, kolegij, uTijeku = false }) {
 
   return (
     <Link
-      href={{ pathname: '/obrasci/termin', params: { id: termin_id, datum: izvorni_datum } }}
+      href={
+        ispit_id
+          ? `/ispiti/${ispit_id}`
+          : { pathname: '/obrasci/termin', params: { id: termin_id, datum: izvorni_datum } }
+      }
       asChild
     >
       <Pressable
-        accessibilityHint="Otkazivanje, premještanje ili uređivanje"
+        accessibilityHint={
+          ispit_id ? 'Otvara detalje ispita' : 'Otkazivanje, premještanje, izostanak ili uređivanje'
+        }
         style={StyleSheet.flatten([
           stil.kartica,
           {
@@ -33,18 +45,22 @@ export default function KarticaPojave({ pojava, kolegij, uTijeku = false }) {
         ])}
       >
         <Text style={[stilovi.oznaka, otkazano && stil.precrtano, { color: colors.text }]}>
+          {prikaziDatum && `${oblikujDanIDatum(datum)}, `}
           {oblikujRaspon(pojava)}
         </Text>
         <Text style={[stilovi.tekst, otkazano && stil.precrtano, { color: colors.text }]}>
           {kolegij.naziv}
         </Text>
         <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
-          {[nazivVrste(vrsta), dvorana].filter(Boolean).join(' · ')}
+          {[naziv ?? nazivVrste(vrsta), dvorana].filter(Boolean).join(' · ')}
         </Text>
         {oznaka && (
           <Text style={[stilovi.oznaka, { color: otkazano ? colors.pogreska : colors.primary }]}>
             {oznaka}
           </Text>
+        )}
+        {izostao && (
+          <Text style={[stilovi.oznaka, { color: colors.pogreska }]}>Izostanak zabilježen</Text>
         )}
         {uTijeku && !otkazano && (
           <Text style={[stilovi.oznaka, { color: colors.primary }]}>Upravo traje</Text>

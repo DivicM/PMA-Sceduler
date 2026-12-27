@@ -8,6 +8,9 @@ const RasporedContext = createContext(null);
 
 const zamijeniPoId = (popis, zapis) => [...popis.filter(({ id }) => id !== zapis.id), zapis];
 
+const jeIzostanakZa = (termin_id, datum) => (izostanak) =>
+  izostanak.termin_id === termin_id && izostanak.datum === datum;
+
 const jeIznimkaZa = (termin_id, izvorni_datum) => (iznimka) =>
   iznimka.termin_id === termin_id && iznimka.izvorni_datum === izvorni_datum;
 
@@ -18,6 +21,8 @@ export function RasporedProvider({ children }) {
   const [omiljeni, setOmiljeni] = useState([]);
   const [termini, setTermini] = useState([]);
   const [iznimke, setIznimke] = useState([]);
+  const [ispiti, setIspiti] = useState([]);
+  const [izostanci, setIzostanci] = useState([]);
   const zapisZakljucan = useRef(true);
 
   useEffect(() => {
@@ -25,13 +30,21 @@ export function RasporedProvider({ children }) {
 
     async function ucitaj() {
       try {
-        const [spremljeniKolegiji, spremljeniOmiljeni, spremljeniTermini, spremljeneIznimke] =
-          await Promise.all([
-            baza.dohvatiKolegije(),
-            dohvatiOmiljene(),
-            baza.dohvatiTermine(),
-            baza.dohvatiIznimke(),
-          ]);
+        const [
+          spremljeniKolegiji,
+          spremljeniOmiljeni,
+          spremljeniTermini,
+          spremljeneIznimke,
+          spremljeniIspiti,
+          spremljeniIzostanci,
+        ] = await Promise.all([
+          baza.dohvatiKolegije(),
+          dohvatiOmiljene(),
+          baza.dohvatiTermine(),
+          baza.dohvatiIznimke(),
+          baza.dohvatiIspite(),
+          baza.dohvatiIzostanke(),
+        ]);
         if (!aktivan) return;
         setKolegiji(poredajKolegije(spremljeniKolegiji));
         setOmiljeni(
@@ -39,6 +52,8 @@ export function RasporedProvider({ children }) {
         );
         setTermini(spremljeniTermini);
         setIznimke(spremljeneIznimke);
+        setIspiti(spremljeniIspiti);
+        setIzostanci(spremljeniIzostanci);
         setStanje('spremno');
         zapisZakljucan.current = false;
       } catch (greska) {
@@ -71,9 +86,19 @@ export function RasporedProvider({ children }) {
   function zadrziTermine(uvjet) {
     const preostali = termini.filter(uvjet);
     setTermini(preostali);
-    setIznimke((prije) =>
-      prije.filter(({ termin_id }) => preostali.some(({ id }) => id === termin_id))
-    );
+    const imaTermin = ({ termin_id }) => preostali.some(({ id }) => id === termin_id);
+    setIznimke((prije) => prije.filter(imaTermin));
+    setIzostanci((prije) => prije.filter(imaTermin));
+  }
+
+  function zamijeniIznimku(iznimka) {
+    const jeIsta = jeIznimkaZa(iznimka.termin_id, iznimka.izvorni_datum);
+    setIznimke((prije) => [...prije.filter((druga) => !jeIsta(druga)), iznimka]);
+  }
+
+  function makniIzostanak(termin_id, datum) {
+    const jeTrazeni = jeIzostanakZa(termin_id, datum);
+    setIzostanci((prije) => prije.filter((izostanak) => !jeTrazeni(izostanak)));
   }
 
   const vrijednost = {
@@ -82,6 +107,8 @@ export function RasporedProvider({ children }) {
     omiljeni,
     termini,
     iznimke,
+    ispiti,
+    izostanci,
     ucitajPonovno() {
       setStanje('ucitavanje');
       setPokusaj((broj) => broj + 1);
@@ -97,6 +124,7 @@ export function RasporedProvider({ children }) {
         await baza.obrisiKolegij(id);
         setKolegiji((prije) => prije.filter((kolegij) => kolegij.id !== id));
         zadrziTermine(({ kolegij_id }) => kolegij_id !== id);
+        setIspiti((prije) => prije.filter(({ kolegij_id }) => kolegij_id !== id));
         return true;
       }),
     promijeniOmiljeni: (id) =>
@@ -123,8 +151,40 @@ export function RasporedProvider({ children }) {
     spremiIznimku: (iznimka) =>
       zapisi(async () => {
         await baza.spremiIznimku(iznimka);
-        const jeIsta = jeIznimkaZa(iznimka.termin_id, iznimka.izvorni_datum);
-        setIznimke((prije) => [...prije.filter((druga) => !jeIsta(druga)), iznimka]);
+        zamijeniIznimku(iznimka);
+        return true;
+      }),
+    otkaziPojavu: (termin_id, izvorni_datum) =>
+      zapisi(async () => {
+        await baza.otkaziPojavu(termin_id, izvorni_datum);
+        zamijeniIznimku({ termin_id, izvorni_datum, vrsta: 'otkazano' });
+        makniIzostanak(termin_id, izvorni_datum);
+        return true;
+      }),
+    dodajIzostanak: (termin_id, datum) =>
+      zapisi(async () => {
+        await baza.dodajIzostanak(termin_id, datum);
+        setIzostanci((prije) =>
+          [...prije, { termin_id, datum }].sort((a, b) => (a.datum > b.datum ? 1 : -1))
+        );
+        return true;
+      }),
+    obrisiIzostanak: (termin_id, datum) =>
+      zapisi(async () => {
+        await baza.obrisiIzostanak(termin_id, datum);
+        makniIzostanak(termin_id, datum);
+        return true;
+      }),
+    spremiIspit: (ispit) =>
+      zapisi(async () => {
+        const id = await baza.spremiIspit(ispit);
+        setIspiti((prije) => zamijeniPoId(prije, { ...ispit, id }));
+        return id;
+      }),
+    obrisiIspit: (id) =>
+      zapisi(async () => {
+        await baza.obrisiIspit(id);
+        setIspiti((prije) => prije.filter((ispit) => ispit.id !== id));
         return true;
       }),
     ukloniIznimku: (termin_id, izvorni_datum) =>

@@ -1,4 +1,5 @@
 import { DANI, oblikujRaspon, razlikaDana } from './datum';
+import { greskaVremena, rezultat } from './provjera';
 import { prvaPojava } from './raspored';
 
 export const VRSTE_TERMINA = [
@@ -35,15 +36,6 @@ export const pomakniPocetak = (unos, pocetak) => ({
     unos.kraj > unos.pocetak
       ? Math.min(pocetak + unos.kraj - unos.pocetak, ZADNJA_MINUTA)
       : unos.kraj,
-});
-
-const greskaVremena = ({ pocetak, kraj }) =>
-  kraj > pocetak ? {} : { kraj: 'Kraj mora biti nakon početka.' };
-
-const rezultat = (zapis, greske) => ({
-  zapis,
-  greske,
-  ispravno: Object.keys(greske).length === 0,
 });
 
 export function provjeriTermin(unos) {

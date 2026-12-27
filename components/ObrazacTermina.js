@@ -3,15 +3,17 @@ import { useEffect } from 'react';
 import { useRaspored } from '../context/RasporedContext';
 import { useObrazac } from '../hooks/useObrazac';
 import { DANI, danUTjednu, dodajDane, izDatea } from '../logika/datum';
-import { nadiPreklapanja, opisiPreklapanja, slozRaspored } from '../logika/raspored';
-import { pomakniPocetak, PONAVLJANJA, provjeriTermin, VRSTE_TERMINA } from '../logika/termin';
+import { slozRaspored } from '../logika/raspored';
+import { PONAVLJANJA, provjeriTermin, VRSTE_TERMINA } from '../logika/termin';
 import Gumb from './Gumb';
+import IzborKolegija from './IzborKolegija';
 import IzborOpcija from './IzborOpcija';
 import Obrazac from './Obrazac';
 import OkvirPolja from './OkvirPolja';
+import PoljaVremena from './PoljaVremena';
 import Polje from './Polje';
 import PoljeBiranja from './PoljeBiranja';
-import { potvrdi } from './potvrdi';
+import { potvrdi, potvrdiPreklapanja } from './potvrdi';
 
 const TRAJANJE_SEMESTRA_DANA = 105;
 
@@ -33,7 +35,7 @@ function noviTermin(kolegij_id, zadnjiTermin) {
 export default function ObrazacTermina({ termin, kolegijId }) {
   const navigation = useNavigation();
   const router = useRouter();
-  const { kolegiji, termini, iznimke, spremiTermin, obrisiTermin } = useRaspored();
+  const { kolegiji, termini, iznimke, ispiti, spremiTermin, obrisiTermin } = useRaspored();
   const { unos, setUnos, greske, zauzet, promijeni, predaj, izvrsi } = useObrazac(
     () => termin ?? noviTermin(kolegijId, termini.at(-1))
   );
@@ -44,17 +46,12 @@ export default function ObrazacTermina({ termin, kolegijId }) {
 
   async function spremi(zapis) {
     const razdoblje = { iznimke, od: zapis.vrijedi_od, doDatuma: zapis.vrijedi_do };
-    const preklapanja = nadiPreklapanja(
+    const ostali = termini.filter(({ id }) => id !== zapis.id);
+    const nastavi = await potvrdiPreklapanja(
       slozRaspored({ ...razdoblje, termini: [zapis] }),
-      slozRaspored({ ...razdoblje, termini: termini.filter(({ id }) => id !== zapis.id) })
+      slozRaspored({ ...razdoblje, termini: ostali, ispiti }),
+      kolegiji
     );
-    const nastavi =
-      preklapanja.length === 0 ||
-      (await potvrdi({
-        naslov: 'Termin se preklapa',
-        opis: opisiPreklapanja(preklapanja, kolegiji),
-        gumb: 'Spremi svejedno',
-      }));
     const id = nastavi && (await spremiTermin(zapis));
     if (id) router.back();
     return id;
@@ -75,14 +72,11 @@ export default function ObrazacTermina({ termin, kolegijId }) {
 
   return (
     <Obrazac>
-      <OkvirPolja oznaka="Kolegij" greska={greske.kolegij_id}>
-        <IzborOpcija
-          oznaka="Kolegij"
-          opcije={kolegiji.map(({ id, naziv }) => ({ vrijednost: id, naziv }))}
-          odabrano={unos.kolegij_id}
-          onOdaberi={promijeni('kolegij_id')}
-        />
-      </OkvirPolja>
+      <IzborKolegija
+        odabrano={unos.kolegij_id}
+        onOdaberi={promijeni('kolegij_id')}
+        greska={greske.kolegij_id}
+      />
       <OkvirPolja oznaka="Vrsta">
         <IzborOpcija
           oznaka="Vrsta termina"
@@ -99,19 +93,7 @@ export default function ObrazacTermina({ termin, kolegijId }) {
           onOdaberi={promijeni('dan')}
         />
       </OkvirPolja>
-      <PoljeBiranja
-        oznaka="Početak"
-        nacin="time"
-        vrijednost={unos.pocetak}
-        onPromijeni={(pocetak) => setUnos((prije) => pomakniPocetak(prije, pocetak))}
-      />
-      <PoljeBiranja
-        oznaka="Kraj"
-        nacin="time"
-        vrijednost={unos.kraj}
-        onPromijeni={promijeni('kraj')}
-        greska={greske.kraj}
-      />
+      <PoljaVremena unos={unos} setUnos={setUnos} promijeni={promijeni} greska={greske.kraj} />
       <Polje
         oznaka="Dvorana (neobavezno)"
         value={unos.dvorana}
