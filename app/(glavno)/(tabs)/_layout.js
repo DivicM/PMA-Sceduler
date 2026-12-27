@@ -7,7 +7,7 @@ const TABOVI = [
   { name: 'index', title: 'Danas', ikona: 'today' },
   { name: 'tjedan', title: 'Tjedan', ikona: 'calendar' },
   { name: 'kolegiji', title: 'Kolegiji', ikona: 'book' },
-  { name: 'fokus', title: 'Fokus', ikona: 'timer' },
+  { name: 'menza', title: 'Menza', ikona: 'restaurant' },
 ];
 
 export default function TabsLayout() {

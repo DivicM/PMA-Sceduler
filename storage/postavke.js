@@ -2,9 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { izDatea } from '../logika/datum';
 import { procitajPostavke } from '../logika/postavke';
 import { procitajKopiju } from '../logika/praznici';
+import { procitajKopijuMenze } from '../logika/preuzeto';
 
 const KLJUC_OMILJENIH = 'omiljeniKolegiji';
 const KLJUC_POSTAVKI = 'postavke';
+const KLJUC_MENZE = 'menza';
 const kljucPraznika = (godina) => `praznici-${godina}`;
 
 async function procitajJson(kljuc) {
@@ -35,3 +37,10 @@ export const dohvatiKopijuPraznika = async (godina) =>
 
 export const spremiKopijuPraznika = (godina, praznici) =>
   zapisiJson(kljucPraznika(godina), { spremljeno: izDatea(new Date()), praznici });
+
+export const dohvatiKopijuMenze = async (adresa) =>
+  procitajKopijuMenze(await procitajJson(KLJUC_MENZE), adresa);
+
+export const spremiKopijuMenze = (kopija) => zapisiJson(KLJUC_MENZE, kopija);
+
+export const obrisiKopijuMenze = () => AsyncStorage.removeItem(KLJUC_MENZE);

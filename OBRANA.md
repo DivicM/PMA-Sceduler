@@ -47,7 +47,7 @@ Navigacijski objekt ugniježđenog zaslona ima i metode nadređenih navigatora, 
 
 ### Vježba
 
-U `app/(glavno)/(tabs)/_layout.js` promijeni ikonu taba Fokus iz `timer` u `hourglass`. Ikona se mijenja i kad je tab odabran i kad nije, jer se naziv s nastavkom `-outline` slaže iz iste vrijednosti.
+U `app/(glavno)/(tabs)/_layout.js` promijeni ikonu taba Menza iz `restaurant` u `fast-food`. Ikona se mijenja i kad je tab odabran i kad nije, jer se naziv s nastavkom `-outline` slaže iz iste vrijednosti.
 
 ## Faza 2: kolegiji, SQLite i Context
 
@@ -113,7 +113,8 @@ Dodaj boju "Žuta": u `styles/teme.js` dodaj `{ vrijednost: 'zuta', naziv: 'Žut
 | `logika/raspored.js` | Iz termina i iznimki slaže raspored, traži preklapanja i slobodna razdoblja |
 | `logika/termin.js` | Provjera unosa termina i nazivi vrsta i ponavljanja |
 | `components/ObrazacTermina.js` | Termin za sve tjedne |
-| `components/ObrazacIznimke.js` | Otkazivanje ili premještanje za samo jedan datum |
+| `screens/DogadajZaslon.js` | Detalji jednog termina: izostanak, otkazivanje, vraćanje |
+| `components/ObrazacIznimke.js` | Premještanje ili nova dvorana za samo jedan datum |
 | `components/PoljeBiranja.js` | Izvorni birač datuma i vremena za iOS i Android |
 | `hooks/useObrazac.js` | Zajedničko stanje obrazaca: unos, pogreške i zauzetost |
 | `hooks/useSada.js` | Trenutačno vrijeme; osvježava se i pri povratku iz pozadine |
@@ -121,7 +122,7 @@ Dodaj boju "Žuta": u `styles/teme.js` dodaj `{ vrijednost: 'zuta', naziv: 'Žut
 
 ### Put podatka od dodira do pohrane i zaslona
 
-1. Dodir na termin u Danas otvara `/obrasci/termin?id=5&datum=2026-10-05`. Bez parametra `datum` isti zaslon uređuje sve tjedne.
+1. Dodir na termin u Danas ili Tjednu otvara detalje, `/dogadaj?id=5&datum=2026-10-05`. Premještanje otvara `/obrasci/termin` s istim parametrima, a bez parametra `datum` taj obrazac uređuje sve tjedne.
 2. "Otkaži ovaj termin" traži potvrdu, a zatim Context sprema iznimku u tablicu `iznimke`.
 3. Nakon uspješnog zapisa mijenja se stanje `iznimke`.
 4. Danas i Tjedan pozivaju `slozRaspored`, koji iz termina i iznimki ponovno računa raspored.
@@ -150,7 +151,7 @@ Zaustavlja `setInterval` i uklanja pretplatu na `AppState`. Bez toga bi mjerač 
 
 ### Vježba
 
-U `screens/TjedanZaslon.js` sakrij dane bez termina: prije `dani.map` dodaj `.filter((dan) => stavke.some(({ pojava }) => pojava.datum === dan))`.
+U `screens/DogadajZaslon.js` prikaži trajanje: ispod vremena dodaj `<Text>` s tekstom `Trajanje: {pojava.kraj - pojava.pocetak} min` i istim stilom.
 
 ## Faza 4: ispiti, izostanci i sljedeća obveza
 
@@ -435,6 +436,111 @@ Lokalnu zakazuje aplikacija na uređaju. Udaljenu šalje poslužitelj preko Appl
 ### Vježba
 
 U `logika/podsjetnici.js` dodaj u `VREMENA_PODSJETNIKA` opciju `{ vrijednost: 5, naziv: '5 min prije' }`. Pojavit će se u Postavkama bez druge izmjene, jer isti popis služi i za provjeru spremljene vrijednosti.
+
+## Faza 10: demo AAI@EduHr prijava i raspored po stupcima
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `screens/RacunZaslon.js` | Upis adrese, potvrda zamjene, ponovno preuzimanje i odjava |
+| `logika/racun.js` | Provjera adrese i spremljenog računa |
+| `api/racun.js` | Dohvaća demo raspored i stanje menze s poslužitelja |
+| `posluzitelj/src/demoRaspored.js` | Šest izmišljenih kolegija za semestar u kojem je današnji datum |
+| `screens/TjedanZaslon.js` | Odabir tjedna i slaganje cijelog prikaza |
+| `components/MrezaTjedna.js`, `components/BlokPojave.js` | Stupci, sati i događaji na koje se može dodirnuti |
+| `logika/tjedan.js` | Kratice, dani, raspon sati i položaj događaja koji se preklapaju |
+
+### Put podatka od dodira do pohrane i zaslona
+
+1. "Prijavi se" poziva `provjeriAdresu`. Neispravna adresa prikazuje pogrešku ispod polja.
+2. Ako kolegiji već postoje, prozor nabraja što se briše i traži potvrdu.
+3. `preuzmiRaspored` dohvaća i provjerava raspored, a `baza.zamijeniRaspored` u jednoj transakciji briše stari i upisuje novi.
+4. Tek nakon uspješne transakcije brišu se bilješke i fotografije starih kolegija, a adresa se sprema u postavke.
+5. Context ponovno čita bazu i otvara se Tjedan.
+6. Strelica ili birač mijenja `odabrani`. Iz njega se računa ponedjeljak, a `slozRaspored` slaže taj tjedan.
+7. Dodir na događaj otvara `/dogadaj?id=5&datum=2026-10-05`, a na kolokvij `/ispiti/3`.
+
+### Zašto ovako
+
+- **Prijava je simulacija:** pravi AAI@EduHr i raspored fakulteta traže dopuštenje ustanove. Aplikacija ne traži lozinku i nikome ne šalje adresu.
+- **Izvor podataka je odvojen:** kad bi pristup postojao, mijenjao bi se `api/racun.js`. Zaslon i baza ostali bi isti ako nova funkcija vraća isti oblik podataka.
+- **Jedna transakcija:** ako upis ne uspije, baza se vraća na stari raspored.
+- **Datoteke se brišu zadnje:** transakcija ne može vratiti obrisanu fotografiju.
+- **Sprema se odabrani datum, a ne lista događaja:** događaji se uvijek računaju, pa prošli i budući tjedni rade na isti način.
+- **Vikend se pojavljuje samo kad ima događaj:** inače bi pet stupaca bilo nepotrebno uže, a premještena subotnja nastava ne smije nestati.
+- **Prikaz je od 8 do 20 sati:** širi se samo ako neki događaj počinje ranije ili završava kasnije, da ne ostane skriven.
+- **Visina odgovara trajanju:** jedan sat je 60 točaka. Najkraći događaj visok je 45 da se može dodirnuti.
+
+Demo semestri su produljeni, od 1. listopada do kraja veljače i od 1. ožujka do 30. rujna, da raspored nikad ne bude prazan. Praznik se označi, ali se nastava ne briše.
+
+### Moguća pitanja
+
+**Je li ovo prava AAI@EduHr prijava?**
+Nije. Prava bi otvorila stranicu za prijavu ustanove, a aplikacija bi dobila potvrdu identiteta bez uvida u lozinku. Ovdje se provjerava samo oblik adrese.
+
+**Kako se crtaju dva događaja u isto vrijeme?**
+`rasporediDan` svakom događaju daje prvi slobodni podstupac. Svi u istoj skupini preklapanja dobiju jednaku širinu, na primjer 50 %.
+
+**Zašto `stickyHeaderIndices={[1]}`?**
+Drugo dijete `ScrollView`a je red s danima. Ostaje pri vrhu dok se sati pomiču.
+
+### Vježba
+
+U `components/MrezaTjedna.js` promijeni `VISINA_SATA` sa 60 na 80. Svi se događaji i crte pomaknu zajedno jer položaj računa ista funkcija `visina`.
+
+## Faza 11: Menza i demo API
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `posluzitelj/src/demoMenza.js` | Izmišljeni računi i stanje; za isti datum uvijek vraća isto |
+| `posluzitelj/src/index.js` | `GET /demo/raspored` i `GET /demo/menza`, uz postojeće ograničenje broja upita |
+| `api/racun.js` | Dohvat s poslužitelja i povratak na zadnju kopiju bez interneta |
+| `logika/preuzeto.js` | Provjera svega što dođe s poslužitelja i ispis iznosa |
+| `hooks/useMenza.js` | Učitavanje, osvježavanje i pogreška |
+| `screens/MenzaZaslon.js` | Raspoloživo stanje i zadnji računi |
+
+### Put podatka od dodira do pohrane i zaslona
+
+1. Otvaranje taba Menza poziva `useMenza` s adresom prijavljenog računa. Bez prijave se nudi gumb za prijavu.
+2. `preuzmiMenzu` šalje `GET /demo/menza?danas=2026-10-05`. Adresa studenta se ne šalje.
+3. `jeMenza` provjerava odgovor, a ispravan odgovor sprema se u AsyncStorage kao kopija.
+4. Ako mreže nema, prikazuje se kopija s datumom i upozorenjem.
+5. Povlačenje prema dolje ili "Osvježi" povećava `pokusaj`, pa se učinak ponovno pokreće.
+
+### Može li prijava biti prava
+
+- AAI@EduHr podržava OpenID Connect, i to za mobilne aplikacije kao javne klijente (tijek autorizacijskog koda s PKCE-om). Student bi se prijavio na stranici AAI@EduHr-a u pregledniku, a aplikacija nikad ne bi vidjela lozinku.
+- Aplikaciju u Registar resursa može prijaviti samo ovlašteni predstavnik matične ustanove ili partnera. Testno okruženje AAI@EduHr Lab također traži odobrenje i radi samo s testnim računima.
+- Prijava daje podatke o osobi, kao što su ime i ustanova. Raspored i stanje X-ice nisu među njima, pa za njih treba zaseban pristup.
+- Stanje X-ice vodi ISSP. Njegov dokumentirani API namijenjen je blagajnama restorana, a pristup podacima odobrava ministarstvo.
+
+Kad bi pristup postojao, Worker bi s pristupnim tokenom dohvaćao prave podatke i pretvarao ih u isti oblik. U aplikaciji bi se promijenili prijava i `api/racun.js`, a zasloni bi ostali isti.
+
+### Zašto ovako
+
+- **Demo podaci dolaze preko HTTP-a:** prikaz, čekanje, pogreške i provjera odgovora rade kao s pravim servisom.
+- **Iznosi su cijeli centi:** `0.1 + 0.2` u JavaScriptu nije točno `0.3`. Euri nastaju tek pri ispisu.
+- **Provjera prije brisanja:** neispravan odgovor odbija se prije nego što se dira postojeći raspored.
+- **Kopija pamti adresu:** drugi račun ne može vidjeti stanje prethodnog. Odjava briše kopiju.
+- **Fokus je u izborniku:** koristi se rjeđe od Menze, a kod mu je ostao isti.
+
+### Moguća pitanja
+
+**Zašto se aplikacija ne prijavi u ISSP umjesto studenta i ne pročita stranicu?**
+Morala bi rukovati lozinkom studenta, bez dopuštenja ustanove. Uz to bi prestala raditi čim se stranica promijeni.
+
+**Što je PKCE?**
+Aplikacija prije prijave stvori tajni niz i pošalje samo njegov sažetak. Pri preuzimanju tokena šalje izvorni niz, pa ukradeni kod drugome ne vrijedi ništa.
+
+**Što vidi student bez interneta?**
+Zadnje preuzeto stanje i datum preuzimanja. Ako kopije nema, vidi poruku i gumb "Pokušaj ponovno".
+
+### Vježba
+
+U `posluzitelj/src/demoMenza.js` promijeni `IZNOS_RAZDOBLJA` sa 6000 na 8000. Pokreni `npm test`, a zatim u mapi `posluzitelj` `npx wrangler deploy`. Iznos u aplikaciji promijeni se nakon osvježavanja, bez izmjene aplikacije.
 
 ## Gdje je koje gradivo
 

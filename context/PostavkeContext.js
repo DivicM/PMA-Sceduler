@@ -39,7 +39,7 @@ export function PostavkeProvider({ children }) {
     ...postavke,
     promijeniPostavke: (izmjene) =>
       zapisi(async () => {
-        const nove = { ...postavke, ...izmjene };
+        const nove = { ...(await dohvatiPostavke()), ...izmjene };
         await spremiPostavke(nove);
         if (izmjene.tema) Appearance.setColorScheme(izmjene.tema);
         setPostavke(nove);

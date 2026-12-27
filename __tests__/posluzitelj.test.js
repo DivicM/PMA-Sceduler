@@ -1,3 +1,4 @@
+import { jeMenza, procitajPreuzetiRaspored } from '../logika/preuzeto';
 import posluzitelj from '../posluzitelj/src';
 
 const KLJUC = 'tajni-kljuc-za-test';
@@ -10,10 +11,14 @@ const ispravan = {
   kolegiji: ['Baze podataka'],
   koraci: [{ type: 'user_input', content: 'Što imam sutra?' }],
 };
-const pitaj = (tijelo, { method = 'POST', uredaj = UREDAJ, slobodno = true, kljuc = KLJUC } = {}) =>
+const pitaj = (
+  tijelo,
+  { method = 'POST', uredaj = UREDAJ, slobodno = true, kljuc = KLJUC, putanja = '/' } = {}
+) =>
   posluzitelj.fetch(
     {
       method,
+      url: `https://posluzitelj.test${putanja}`,
       headers: new Map([['x-uredaj', uredaj]]),
       text: async () => (typeof tijelo === 'string' ? tijelo : JSON.stringify(tijelo)),
     },
@@ -52,6 +57,25 @@ test('ključ šalje samo Geminiju u zaglavlju i zadaje uputu', async () => {
   expect(uputa).toContain('Danas je srijeda 2026-10-07, 14:00.');
   expect(uputa).toContain('četvrtak 2026-10-08');
   expect(input).toEqual(ispravan.koraci);
+});
+
+test('demo krajnje točke vraćaju podatke koje aplikacija prihvaća', async () => {
+  const demo = (putanja, opcije) => pitaj(null, { method: 'GET', kljuc: '', putanja, ...opcije });
+  const { tijelo } = await demo('/demo/raspored?danas=2026-10-07');
+  const kolegiji = procitajPreuzetiRaspored(tijelo, ['plava', 'siva']);
+  expect(kolegiji.map(({ boja }) => boja)).toEqual(['plava', 'siva', 'plava', 'siva', 'plava', 'siva']);
+  expect(jeMenza((await demo('/demo/menza?danas=2026-10-07')).tijelo)).toBe(true);
+  for (const [putanja, opcije, status] of [
+    ['/demo/menza?danas=2026-02-30', {}, 400],
+    ['/demo/menza', {}, 400],
+    ['/demo/menza?danas=2026-10-07', { uredaj: '' }, 400],
+    ['/demo/nema', {}, 405],
+    ['/demo/menza?danas=2026-10-07', { method: 'POST' }, 405],
+    ['/demo/menza?danas=2026-10-07', { slobodno: false }, 429],
+  ]) {
+    expect((await demo(putanja, opcije)).status).toBe(status);
+  }
+  expect(global.fetch).not.toHaveBeenCalled();
 });
 
 test.each([

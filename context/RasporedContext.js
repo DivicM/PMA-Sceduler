@@ -108,6 +108,14 @@ export function RasporedProvider({ children }) {
       return true;
     });
 
+  async function ocistiPriloge(idevi, naslov) {
+    const ishodi = await Promise.allSettled(idevi.map(obrisiPriloge));
+    const neuspjeli = ishodi.filter(({ status }) => status === 'rejected');
+    if (neuspjeli.length === 0) return;
+    for (const { reason } of neuspjeli) console.error(reason);
+    Alert.alert(naslov, 'Neke bilješke ili fotografije ostale su na uređaju.');
+  }
+
   function ucitajPonovno() {
     setStanje('ucitavanje');
     setPokusaj((broj) => broj + 1);
@@ -131,6 +139,14 @@ export function RasporedProvider({ children }) {
         ucitajPonovno();
         return true;
       }),
+    zamijeniRaspored: (noviKolegiji) =>
+      zapisi(async () => {
+        const stari = await baza.zamijeniRaspored(noviKolegiji);
+        setPrijedlog(null);
+        await ocistiPriloge(stari, 'Raspored je zamijenjen');
+        setPokusaj((broj) => broj + 1);
+        return true;
+      }),
     spremiSesiju: (sesija) =>
       zapisi(async () => {
         const id = await baza.spremiSesiju(sesija);
@@ -152,12 +168,7 @@ export function RasporedProvider({ children }) {
         setKolegiji((prije) => prije.filter((kolegij) => kolegij.id !== id));
         zadrziTermine(({ kolegij_id }) => kolegij_id !== id);
         setIspiti((prije) => prije.filter(({ kolegij_id }) => kolegij_id !== id));
-        try {
-          await obrisiPriloge(id);
-        } catch (greska) {
-          console.error(greska);
-          Alert.alert('Kolegij je obrisan', 'Neke bilješke ili fotografije ostale su na uređaju.');
-        }
+        await ocistiPriloge([id], 'Kolegij je obrisan');
         return true;
       }),
     promijeniOmiljeni: (id) =>

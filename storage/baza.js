@@ -232,24 +232,37 @@ export async function obrisiIznimku(termin_id, izvorni_datum) {
   ]);
 }
 
+async function upisiKolegije(kolegiji) {
+  for (const { termini, ispiti, sesije, ...kolegij } of kolegiji) {
+    const kolegij_id = await spremiKolegij(kolegij);
+    for (const { izostanci = [], otkazano = [], ...termin } of termini) {
+      const termin_id = await spremiTermin({ ...termin, kolegij_id });
+      for (const datum of izostanci) await dodajIzostanak(termin_id, datum);
+      for (const izvorni_datum of otkazano) {
+        await spremiIznimku({ termin_id, izvorni_datum, vrsta: 'otkazano' });
+      }
+    }
+    for (const ispit of ispiti) await spremiIspit({ ...ispit, kolegij_id });
+    for (const sesija of sesije) await spremiSesiju({ ...sesija, kolegij_id });
+  }
+}
+
+export async function zamijeniRaspored(kolegiji) {
+  const baza = await dohvatiBazu();
+  const stari = await dohvatiKolegije();
+  await baza.withTransactionAsync(async () => {
+    await baza.runAsync('DELETE FROM kolegiji');
+    await upisiKolegije(kolegiji);
+  });
+  return stari.map(({ id }) => id);
+}
+
 export async function upisiOglednePodatke(kolegiji) {
   const baza = await dohvatiBazu();
   await baza.withTransactionAsync(async () => {
     if (await baza.getFirstAsync('SELECT id FROM kolegiji LIMIT 1')) {
       throw new Error('Ogledni podaci mogu se učitati samo u praznu bazu');
     }
-
-    for (const { termini, ispiti, sesije, ...kolegij } of kolegiji) {
-      const kolegij_id = await spremiKolegij(kolegij);
-      for (const { izostanci = [], otkazano = [], ...termin } of termini) {
-        const termin_id = await spremiTermin({ ...termin, kolegij_id });
-        for (const datum of izostanci) await dodajIzostanak(termin_id, datum);
-        for (const izvorni_datum of otkazano) {
-          await spremiIznimku({ termin_id, izvorni_datum, vrsta: 'otkazano' });
-        }
-      }
-      for (const ispit of ispiti) await spremiIspit({ ...ispit, kolegij_id });
-      for (const sesija of sesije) await spremiSesiju({ ...sesija, kolegij_id });
-    }
+    await upisiKolegije(kolegiji);
   });
 }

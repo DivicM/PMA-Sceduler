@@ -1,4 +1,12 @@
-import { danUTjednu, dodajDane, oblikujDanIDatum, oblikujRaspon, razlikaDana } from './datum';
+import {
+  danUTjednu,
+  dodajDane,
+  jeDatum,
+  oblikujDanIDatum,
+  oblikujDatum,
+  oblikujRaspon,
+  razlikaDana,
+} from './datum';
 
 export const prvaPojava = ({ dan, vrijedi_od }) =>
   dodajDane(vrijedi_od, (dan - danUTjednu(vrijedi_od) + 7) % 7);
@@ -40,6 +48,29 @@ function slozPojavu(termin, izvorni_datum, iznimka) {
     stanje: iznimka?.vrsta ?? 'redovno',
   };
 }
+
+export function nadiPojavu({ termini, iznimke }, id, datum) {
+  const termin = termini.find((t) => t.id === id);
+  if (!termin || !jeDatum(datum) || !jePojava(termin, datum)) return null;
+  return slozPojavu(
+    termin,
+    datum,
+    iznimke.find(({ termin_id, izvorni_datum }) => termin_id === id && izvorni_datum === datum)
+  );
+}
+
+export function opisiStanje({ stanje, datum, izvorni_datum }) {
+  if (stanje === 'otkazano') return 'Otkazano';
+  if (stanje === 'redovno') return null;
+  return datum === izvorni_datum
+    ? 'Promijenjeno za ovaj datum'
+    : `Premješteno, izvorno ${oblikujDatum(izvorni_datum)}`;
+}
+
+export const rutaPojave = ({ ispit_id, termin_id, izvorni_datum }) =>
+  ispit_id
+    ? `/ispiti/${ispit_id}`
+    : { pathname: '/dogadaj', params: { id: termin_id, datum: izvorni_datum } };
 
 const poVremenu = (a, b) =>
   (a.datum > b.datum) - (a.datum < b.datum) || a.pocetak - b.pocetak || a.kraj - b.kraj;

@@ -43,6 +43,14 @@ function Navigacija() {
         <Drawer screenOptions={{ headerLeft: () => <GumbIzbornika /> }}>
           <Drawer.Screen name="(glavno)" options={opcijeGlavnog} />
           <Drawer.Screen
+            name="racun"
+            options={{ title: 'AAI@EduHr račun', drawerIcon: ikona('person-circle-outline') }}
+          />
+          <Drawer.Screen
+            name="fokus"
+            options={{ title: 'Fokus', drawerIcon: ikona('timer-outline') }}
+          />
+          <Drawer.Screen
             name="praznici"
             options={{ title: 'Praznici', drawerIcon: ikona('flag-outline') }}
           />

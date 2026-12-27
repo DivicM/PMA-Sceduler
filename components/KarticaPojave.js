@@ -1,6 +1,7 @@
 import { Link, useTheme } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { oblikujDanIDatum, oblikujDatum, oblikujRaspon } from '../logika/datum';
+import { oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
+import { opisiStanje, rutaPojave } from '../logika/raspored';
 import { nazivVrste } from '../logika/termin';
 import { NAJMANJI_DODIR, stilovi } from '../styles/stilovi';
 
@@ -12,29 +13,14 @@ export default function KarticaPojave({
   prikaziDatum = false,
 }) {
   const { colors } = useTheme();
-  const { termin_id, ispit_id, naziv, datum, izvorni_datum, vrsta, dvorana, stanje } = pojava;
-  const otkazano = stanje === 'otkazano';
-  const oznaka = {
-    otkazano: 'Otkazano',
-    premjesteno:
-      datum === izvorni_datum
-        ? 'Promijenjeno za ovaj datum'
-        : `Premješteno, izvorno ${oblikujDatum(izvorni_datum)}`,
-  }[stanje];
+  const { naziv, datum, vrsta, dvorana } = pojava;
+  const otkazano = pojava.stanje === 'otkazano';
+  const oznaka = opisiStanje(pojava);
 
   return (
-    <Link
-      href={
-        ispit_id
-          ? `/ispiti/${ispit_id}`
-          : { pathname: '/obrasci/termin', params: { id: termin_id, datum: izvorni_datum } }
-      }
-      asChild
-    >
+    <Link href={rutaPojave(pojava)} asChild>
       <Pressable
-        accessibilityHint={
-          ispit_id ? 'Otvara detalje ispita' : 'Otkazivanje, premještanje, izostanak ili uređivanje'
-        }
+        accessibilityHint="Otvara detalje"
         style={StyleSheet.flatten([
           stil.kartica,
           {

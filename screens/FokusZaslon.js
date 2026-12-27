@@ -12,7 +12,7 @@ import { stilovi } from '../styles/stilovi';
 
 export default function FokusZaslon() {
   const { colors } = useTheme();
-  const { kolegiji, spremiSesiju } = useRaspored();
+  const { stanje, kolegiji, spremiSesiju } = useRaspored();
   const { sesija, senzor, priprema, tece, trajanjeMs, zapocni, pokreni, pauziraj, zatvori } =
     useFokus();
   const [odabrani, setOdabrani] = useState(null);
@@ -21,7 +21,16 @@ export default function FokusZaslon() {
 
   if (!sesija) {
     if (kolegiji.length === 0) {
-      return <Poruka naslov="Fokus" opis="Za mjerenje učenja prvo dodaj kolegij." />;
+      return (
+        <Poruka
+          naslov="Fokus"
+          opis={
+            stanje === 'spremno'
+              ? 'Za mjerenje učenja prvo dodaj kolegij.'
+              : 'Raspored još nije učitan.'
+          }
+        />
+      );
     }
 
     const kreni = () =>
