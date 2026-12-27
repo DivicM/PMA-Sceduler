@@ -107,6 +107,7 @@ const STUPCI = {
     'vrijedi_do',
   ],
   ispiti: ['kolegij_id', 'naziv', 'datum', 'pocetak', 'kraj', 'dvorana'],
+  sesije: ['kolegij_id', 'pocetak', 'trajanje_sekundi'],
 };
 
 async function dohvatiZapise(tablica) {
@@ -159,6 +160,15 @@ export async function dohvatiIznimke() {
 export const dohvatiIspite = () => dohvatiZapise('ispiti');
 export const spremiIspit = (ispit) => spremiZapis('ispiti', ispit);
 export const obrisiIspit = (id) => obrisiZapis('ispiti', id);
+
+export const spremiSesiju = (sesija) => spremiZapis('sesije', sesija);
+
+export async function dohvatiVrijemeUcenja() {
+  const baza = await dohvatiBazu();
+  return baza.getAllAsync(
+    'SELECT kolegij_id, SUM(trajanje_sekundi) AS sekunde FROM sesije GROUP BY kolegij_id'
+  );
+}
 
 export async function dohvatiIzostanke() {
   const baza = await dohvatiBazu();
@@ -216,4 +226,26 @@ export async function obrisiIznimku(termin_id, izvorni_datum) {
     termin_id,
     izvorni_datum,
   ]);
+}
+
+export async function upisiOglednePodatke(kolegiji) {
+  const baza = await dohvatiBazu();
+  await baza.withTransactionAsync(async () => {
+    if (await baza.getFirstAsync('SELECT id FROM kolegiji LIMIT 1')) {
+      throw new Error('Ogledni podaci mogu se učitati samo u praznu bazu');
+    }
+
+    for (const { termini, ispiti, sesije, ...kolegij } of kolegiji) {
+      const kolegij_id = await spremiKolegij(kolegij);
+      for (const { izostanci = [], otkazano = [], ...termin } of termini) {
+        const termin_id = await spremiTermin({ ...termin, kolegij_id });
+        for (const datum of izostanci) await dodajIzostanak(termin_id, datum);
+        for (const izvorni_datum of otkazano) {
+          await spremiIznimku({ termin_id, izvorni_datum, vrsta: 'otkazano' });
+        }
+      }
+      for (const ispit of ispiti) await spremiIspit({ ...ispit, kolegij_id });
+      for (const sesija of sesije) await spremiSesiju({ ...sesija, kolegij_id });
+    }
+  });
 }

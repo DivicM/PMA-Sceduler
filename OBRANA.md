@@ -291,3 +291,54 @@ Slike su velike i baza bi postala spora. Datotečni sustav je za to namijenjen, 
 ### Vježba
 
 U `components/Fotografije.js` promijeni `quality: 0.8` u `0.3`, dodaj istu sliku ponovno i usporedi oštrinu.
+
+## Faza 7: uređaj (udaljenost i Fokus)
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `logika/udaljenost.js` | Zračna udaljenost (haversinova formula), ispis i provjera spremljene lokacije |
+| `components/lokacija.js` | Dozvola, uključenost usluga lokacije i jedno očitanje s ograničenim čekanjem |
+| `components/LokacijaFaksa.js`, `components/UdaljenostFaksa.js` | Spremanje faksa u Postavkama i gumb "Koliko sam daleko?" na Danas |
+| `logika/fokus.js` | Pravila sesije: kada mobitel leži, odgoda, pokretanje, pauza i trajanje |
+| `hooks/useFokus.js` | Akcelerometar, budan zaslon, odlazak u pozadinu i čišćenje pretplata |
+| `screens/FokusZaslon.js` | Izbor kolegija, štoperica, ručni način i spremanje |
+| `storage/kljuc.js`, `components/GeminiKljuc.js` | Gemini ključ u SecureStoreu |
+| `logika/ogledniPodaci.js` | Ogledni raspored izračunat oko današnjeg datuma |
+
+### Put podatka od dodira do pohrane i zaslona
+
+1. "Pokreni učenje" provjerava senzor i stvara sesiju. Ona zasad postoji samo u stanju.
+2. Akcelerometar oko pet puta u sekundi šalje `x`, `y` i `z`. `jePolozen` ih pretvara u da ili ne.
+3. `obradiOcitanje` mijenja stanje tek kad novi položaj traje barem jednu sekundu.
+4. "Završi i spremi" računa trajanje i zove `spremiSesiju` iz `RasporedContext`. Prvo se piše u tablicu `sesije`, a zatim se mijenja stanje.
+5. Detalji kolegija odmah prikazuju novi zbroj. Nakon ponovnog pokretanja zbroj daje SQL upit sa `SUM` i `GROUP BY`.
+
+### Zašto ovako
+
+- **Trajanje iz vremenskih oznaka:** očitanja senzora i `setInterval` mogu kasniti. Interval samo osvježava prikaz, a trajanje je razlika dvaju vremena.
+- **Vrijeme se računa od početka promjene položaja:** odgoda od jedne sekunde sprječava prekide zbog malog pomaka, ali se ne dodaje u učenje.
+- **`Math.abs(z)`:** mobitel može ležati zaslonom gore ili dolje, a predznak ovisi i o platformi.
+- **Pretplata ovisi i o `useIsFocused`:** kartice ostaju u memoriji pa čišćenje samo pri uklanjanju zaslona nije dovoljno.
+- **Lokacija se čita jednom, na dodir:** praćenje u pozadini trošilo bi bateriju i tražilo širu dozvolu.
+- **Točnosti se zbrajaju:** i lokacija faksa i trenutačna lokacija imaju svoju pogrešku.
+- **Ključ je u SecureStoreu:** AsyncStorage nije šifriran. Zaslon zna samo postoji li ključ i nikad ga ponovno ne ispisuje.
+- **Ogledni podaci upisuju se u jednoj transakciji:** ako jedan upis ne uspije, baza ostaje prazna. Uvjet da je prazna provjerava se i u bazi, a ne samo na gumbu.
+
+Poznata ograničenja: ako se aplikacija potpuno ugasi usred sesije, nespremljeno vrijeme se gubi. Na iOS-u SecureStore može zadržati ključ i nakon brisanja aplikacije, pa ga prije toga treba obrisati u Postavkama.
+
+### Moguća pitanja
+
+**Zašto je z oko 1 kad mobitel miruje?**
+Akcelerometar u mirovanju mjeri učinak gravitacije, a jedinica je g. Kad mobitel leži ravno, gotovo cijela gravitacija je na osi z, a x i y su blizu nule.
+
+**Što bi se dogodilo bez `remove()` na pretplati?**
+Senzor bi nastavio slati očitanja i trošiti bateriju, a svaki novi ulazak dodao bi još jednu pretplatu.
+
+**Kako aplikacija radi ako odbijem dozvolu?**
+Kod Fokusa se nudi ručno pokretanje i pauza. Kod lokacije se prikazuje objašnjenje, a ako sustav više ne prikazuje pitanje, i put do postavki uređaja. Ostatak aplikacije radi.
+
+### Vježba
+
+U `logika/fokus.js` promijeni `ODGODA_MS` s `1000` na `3000` i kratko podigni mobitel tijekom učenja. Vrijeme se više neće pauzirati ako ga vratiš unutar tri sekunde. Zatim pokreni `npm test` i objasni zašto testovi odgode padaju.

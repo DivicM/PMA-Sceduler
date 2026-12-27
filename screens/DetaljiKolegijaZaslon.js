@@ -11,6 +11,7 @@ import Poruka from '../components/Poruka';
 import { potvrdi } from '../components/potvrdi';
 import { useRaspored } from '../context/RasporedContext';
 import { oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
+import { oblikujTrajanje } from '../logika/fokus';
 import { procitajId } from '../logika/id';
 import { nazivVrste, opisiTermin } from '../logika/termin';
 import { NAJMANJI_DODIR, stilovi } from '../styles/stilovi';
@@ -25,6 +26,7 @@ export default function DetaljiKolegijaZaslon() {
     termini,
     ispiti,
     izostanci,
+    vrijemeUcenja,
     omiljeni,
     promijeniOmiljeni,
     obrisiKolegij,
@@ -82,6 +84,9 @@ export default function DetaljiKolegijaZaslon() {
       </View>
       <Text style={[stilovi.tekst, { color: colors.text }]}>
         Profesor: {kolegij.profesor || 'nije upisan'}
+      </Text>
+      <Text style={[stilovi.tekst, { color: colors.text }]}>
+        Ukupno vrijeme učenja: {oblikujTrajanje(vrijemeUcenja.get(id) ?? 0)}
       </Text>
       <PopisIzostanaka
         izostanci={izostanciKolegija}

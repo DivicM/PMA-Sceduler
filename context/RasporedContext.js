@@ -1,7 +1,9 @@
 import { createContext, use, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { useZapis } from '../hooks/useZapis';
+import { izDatea } from '../logika/datum';
 import { poredajKolegije } from '../logika/kolegij';
+import { slozOglednePodatke } from '../logika/ogledniPodaci';
 import * as baza from '../storage/baza';
 import { dohvatiOmiljene, spremiOmiljene } from '../storage/postavke';
 import { obrisiPriloge } from '../storage/prilozi';
@@ -25,6 +27,7 @@ export function RasporedProvider({ children }) {
   const [iznimke, setIznimke] = useState([]);
   const [ispiti, setIspiti] = useState([]);
   const [izostanci, setIzostanci] = useState([]);
+  const [vrijemeUcenja, setVrijemeUcenja] = useState(new Map());
   const { zapisi, zakljucan } = useZapis();
 
   useEffect(() => {
@@ -39,6 +42,7 @@ export function RasporedProvider({ children }) {
           spremljeneIznimke,
           spremljeniIspiti,
           spremljeniIzostanci,
+          spremljenoUcenje,
         ] = await Promise.all([
           baza.dohvatiKolegije(),
           dohvatiOmiljene(),
@@ -46,6 +50,7 @@ export function RasporedProvider({ children }) {
           baza.dohvatiIznimke(),
           baza.dohvatiIspite(),
           baza.dohvatiIzostanke(),
+          baza.dohvatiVrijemeUcenja(),
         ]);
         if (!aktivan) return;
         setKolegiji(poredajKolegije(spremljeniKolegiji));
@@ -56,6 +61,9 @@ export function RasporedProvider({ children }) {
         setIznimke(spremljeneIznimke);
         setIspiti(spremljeniIspiti);
         setIzostanci(spremljeniIzostanci);
+        setVrijemeUcenja(
+          new Map(spremljenoUcenje.map(({ kolegij_id, sekunde }) => [kolegij_id, sekunde]))
+        );
         setStanje('spremno');
         zakljucan.current = false;
       } catch (greska) {
@@ -89,6 +97,11 @@ export function RasporedProvider({ children }) {
     setIzostanci((prije) => prije.filter((izostanak) => !jeTrazeni(izostanak)));
   }
 
+  function ucitajPonovno() {
+    setStanje('ucitavanje');
+    setPokusaj((broj) => broj + 1);
+  }
+
   const vrijednost = {
     stanje,
     kolegiji,
@@ -97,10 +110,23 @@ export function RasporedProvider({ children }) {
     iznimke,
     ispiti,
     izostanci,
-    ucitajPonovno() {
-      setStanje('ucitavanje');
-      setPokusaj((broj) => broj + 1);
-    },
+    vrijemeUcenja,
+    ucitajPonovno,
+    ucitajOglednePodatke: () =>
+      zapisi(async () => {
+        await baza.upisiOglednePodatke(slozOglednePodatke(izDatea(new Date())));
+        ucitajPonovno();
+        return true;
+      }),
+    spremiSesiju: (sesija) =>
+      zapisi(async () => {
+        const id = await baza.spremiSesiju(sesija);
+        const { kolegij_id, trajanje_sekundi } = sesija;
+        setVrijemeUcenja((prije) =>
+          new Map(prije).set(kolegij_id, (prije.get(kolegij_id) ?? 0) + trajanje_sekundi)
+        );
+        return id;
+      }),
     spremiKolegij: (kolegij) =>
       zapisi(async () => {
         const id = await baza.spremiKolegij(kolegij);

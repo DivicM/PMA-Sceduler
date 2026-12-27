@@ -22,6 +22,26 @@
           "cameraPermission": "Kamerom možeš slikati ploču ili skriptu.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Lokacija služi samo za izračun udaljenosti od faksa.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Senzor pokreta mjeri učenje dok mobitel leži na stolu."
+        }
       ]
     ]
   }

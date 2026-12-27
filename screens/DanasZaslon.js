@@ -4,7 +4,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Gumb from '../components/Gumb';
 import KarticaPojave from '../components/KarticaPojave';
 import OznakaPraznika from '../components/OznakaPraznika';
-import Poruka from '../components/Poruka';
+import PrazanRaspored from '../components/PrazanRaspored';
+import UdaljenostFaksa from '../components/UdaljenostFaksa';
 import { useRaspored } from '../context/RasporedContext';
 import { useNeradniDani } from '../hooks/useNeradniDani';
 import { useRasporedRazdoblja } from '../hooks/useRasporedRazdoblja';
@@ -30,11 +31,7 @@ export default function DanasZaslon() {
   const neradni = useNeradniDani(danas, danas);
 
   if (raspored.kolegiji.length === 0) {
-    return (
-      <Poruka naslov={oblikujDanIDatum(danas)} opis="Raspored je prazan. Prvo dodaj kolegij.">
-        <Gumb naslov="Dodaj kolegij" onPress={() => router.push('/obrasci/kolegij')} />
-      </Poruka>
-    );
+    return <PrazanRaspored naslov={oblikujDanIDatum(danas)} />;
   }
 
   const pauze = nadiPauze(stavke.map(({ pojava }) => pojava));
@@ -85,6 +82,7 @@ export default function DanasZaslon() {
           Pauze: {pauze.map(oblikujRaspon).join(', ')}
         </Text>
       )}
+      <UdaljenostFaksa />
       <Gumb naslov="Dodaj termin" onPress={() => router.push('/obrasci/termin')} />
       <Gumb naslov="Dodaj kolokvij ili ispit" onPress={() => router.push('/obrasci/ispit')} />
     </ScrollView>

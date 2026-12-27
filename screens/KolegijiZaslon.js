@@ -4,7 +4,7 @@ import { ScrollView, Text } from 'react-native';
 import Gumb from '../components/Gumb';
 import IzborOpcija from '../components/IzborOpcija';
 import KarticaKolegija from '../components/KarticaKolegija';
-import Poruka from '../components/Poruka';
+import PrazanRaspored from '../components/PrazanRaspored';
 import { useRaspored } from '../context/RasporedContext';
 import { stilovi } from '../styles/stilovi';
 
@@ -19,24 +19,14 @@ export default function KolegijiZaslon() {
   const { kolegiji, omiljeni, promijeniOmiljeni } = useRaspored();
   const [filtar, setFiltar] = useState('svi');
 
-  const gumbDodaj = (
-    <Gumb naslov="Dodaj kolegij" onPress={() => router.push('/obrasci/kolegij')} />
-  );
-
-  if (kolegiji.length === 0) {
-    return (
-      <Poruka naslov="Još nema kolegija" opis="Dodaj prvi kolegij i počni slagati raspored.">
-        {gumbDodaj}
-      </Poruka>
-    );
-  }
+  if (kolegiji.length === 0) return <PrazanRaspored naslov="Još nema kolegija" />;
 
   const prikazani =
     filtar === 'svi' ? kolegiji : kolegiji.filter(({ id }) => omiljeni.includes(id));
 
   return (
     <ScrollView contentContainerStyle={stilovi.sadrzaj}>
-      {gumbDodaj}
+      <Gumb naslov="Dodaj kolegij" onPress={() => router.push('/obrasci/kolegij')} />
       <IzborOpcija
         oznaka="Prikaz kolegija"
         opcije={FILTRI}

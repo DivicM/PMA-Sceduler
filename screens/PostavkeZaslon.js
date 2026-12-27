@@ -1,15 +1,16 @@
-import { ScrollView } from 'react-native';
+import GeminiKljuc from '../components/GeminiKljuc';
 import IzborOpcija from '../components/IzborOpcija';
+import LokacijaFaksa from '../components/LokacijaFaksa';
+import Obrazac from '../components/Obrazac';
 import OkvirPolja from '../components/OkvirPolja';
 import { usePostavke } from '../context/PostavkeContext';
 import { TEME } from '../logika/postavke';
-import { stilovi } from '../styles/stilovi';
 
 export default function PostavkeZaslon() {
   const { tema, promijeniPostavke } = usePostavke();
 
   return (
-    <ScrollView contentContainerStyle={stilovi.sadrzaj}>
+    <Obrazac>
       <OkvirPolja oznaka="Tema">
         <IzborOpcija
           oznaka="Tema"
@@ -18,6 +19,8 @@ export default function PostavkeZaslon() {
           onOdaberi={(odabrana) => promijeniPostavke({ tema: odabrana })}
         />
       </OkvirPolja>
-    </ScrollView>
+      <LokacijaFaksa />
+      <GeminiKljuc />
+    </Obrazac>
   );
 }
