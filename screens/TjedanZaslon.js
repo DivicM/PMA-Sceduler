@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Gumb from '../components/Gumb';
 import KarticaPojave from '../components/KarticaPojave';
+import OznakaPraznika from '../components/OznakaPraznika';
+import { useNeradniDani } from '../hooks/useNeradniDani';
 import { useRasporedRazdoblja } from '../hooks/useRasporedRazdoblja';
 import { useSada } from '../hooks/useSada';
 import { dodajDane, izDatea, oblikujDanIDatum, oblikujDatum, pocetakTjedna } from '../logika/datum';
@@ -18,6 +20,7 @@ export default function TjedanZaslon() {
   const od = dodajDane(pocetakTjedna(danas), pomak * 7);
   const doDatuma = dodajDane(od, 6);
   const stavke = useRasporedRazdoblja(od, doDatuma);
+  const neradni = useNeradniDani(od, doDatuma);
   const dani = Array.from({ length: 7 }, (_, i) => dodajDane(od, i));
 
   return (
@@ -33,6 +36,11 @@ export default function TjedanZaslon() {
         <Gumb naslov="Ovaj tjedan" onemogucen={pomak === 0} onPress={() => setPomak(0)} />
         <Gumb naslov="Sljedeći" onPress={() => setPomak((broj) => broj + 1)} />
       </View>
+      {neradni.nedostupno && (
+        <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
+          Praznici nisu učitani, pa neradni dani nisu označeni.
+        </Text>
+      )}
       <View style={stil.dani}>
         {dani.map((dan) => {
           const stavkeDana = stavke.filter(({ pojava }) => pojava.datum === dan);
@@ -45,6 +53,7 @@ export default function TjedanZaslon() {
                 {oblikujDanIDatum(dan)}
                 {dan === danas && ' (danas)'}
               </Text>
+              {neradni.nazivi.has(dan) && <OznakaPraznika naziv={neradni.nazivi.get(dan)} />}
               {stavkeDana.map((stavka) => (
                 <KarticaPojave key={stavka.pojava.kljuc} {...stavka} />
               ))}

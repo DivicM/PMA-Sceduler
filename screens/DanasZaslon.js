@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Gumb from '../components/Gumb';
 import KarticaPojave from '../components/KarticaPojave';
+import OznakaPraznika from '../components/OznakaPraznika';
 import Poruka from '../components/Poruka';
 import { useRaspored } from '../context/RasporedContext';
+import { useNeradniDani } from '../hooks/useNeradniDani';
 import { useRasporedRazdoblja } from '../hooks/useRasporedRazdoblja';
 import { useSada } from '../hooks/useSada';
 import { izDatea, minuteIzDatea, oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
@@ -25,6 +27,7 @@ export default function DanasZaslon() {
   const danas = izDatea(sada);
   const minuta = minuteIzDatea(sada);
   const stavke = useRasporedRazdoblja(danas, danas);
+  const neradni = useNeradniDani(danas, danas);
 
   if (raspored.kolegiji.length === 0) {
     return (
@@ -61,6 +64,12 @@ export default function DanasZaslon() {
       <Text accessibilityRole="header" style={[stilovi.naslov, { color: colors.text }]}>
         {oblikujDanIDatum(danas)}
       </Text>
+      {neradni.nazivi.has(danas) && <OznakaPraznika naziv={neradni.nazivi.get(danas)} />}
+      {neradni.nedostupno && (
+        <Text style={[stilovi.tekst, { color: colors.prigusen }]}>
+          Praznici nisu učitani, pa neradni dani nisu označeni.
+        </Text>
+      )}
       {stavke.map((stavka) => (
         <KarticaPojave
           key={stavka.pojava.kljuc}

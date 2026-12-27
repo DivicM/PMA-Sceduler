@@ -195,3 +195,51 @@ Tako se zna na kojem je satu student izostao i ne može se isti sat zabilježiti
 ### Vježba
 
 U `screens/DanasZaslon.js` u polje `PRETRAGE` dodaj `{ vrsta: 'vjezbe', naziv: 'Sljedeće vježbe', prazno: 'Nema sljedećih vježbi.' }`. Novi gumb radi bez druge izmjene.
+
+## Faza 5: praznici, lokalna kopija, Postavke i tema
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `api/mreza.js` | Zajednički `fetch`: istek vremena, provjera statusa i razumljive pogreške |
+| `api/praznici.js` | Dohvat praznika i odluka kada se koristi spremljena kopija |
+| `logika/praznici.js` | Provjera i sređivanje odgovora servisa |
+| `hooks/usePraznici.js` | Stanja zaslona: učitavanje, pogreška, podaci |
+| `hooks/useNeradniDani.js` | Praznici za oznake u Danas i Tjedan |
+| `context/PostavkeContext.js` | Čita, čuva i mijenja postavke |
+| `hooks/useZapis.js` | Zaključavanje zapisa, zajedničko za oba Contexta |
+
+### Put podatka od servisa do zaslona i pohrane
+
+1. Otvaranjem zaslona Praznici `usePraznici` poziva `dohvatiPraznike` za tekuću godinu.
+2. `dohvatiJson` šalje zahtjev, provjerava `response.ok` i čita JSON.
+3. `procitajOdgovor` provjerava svaki datum i naziv.
+4. Ispravan popis sprema se u AsyncStorage pod ključem godine, npr. `praznici-2026`.
+5. `FlatList` prikazuje praznike.
+6. Ako dohvat ne uspije, prikazuje se spremljena kopija uz datum spremanja i razlog. Ako kopije nema, prikazuje se pogreška i gumb "Pokušaj ponovno".
+
+Danas i Tjedan prvo čitaju kopiju, a mrežu koriste samo ako kopije za tu godinu nema.
+
+### Zašto ovako
+
+- **Zaslon Praznici prvo pita mrežu, a raspored prvo kopiju:** na popisu su važni svježi podaci, a oznake se moraju pojaviti odmah i bez interneta.
+- **Kopija je po godini:** tjedan oko Nove godine treba praznike iz dvije godine.
+- **Praznik samo označava dan:** termini ostaju u bazi i na zaslonu jer fakultet može odlučiti drugačije.
+- **`FlatList` umjesto `map`:** iscrtava samo vidljive retke. `map` je dovoljan za kratke popise poput gumba.
+- **`Appearance.setColorScheme`:** uz naše boje mijenja i izvorne dijelove, npr. tipkovnicu i birač datuma.
+
+### Moguća pitanja
+
+**Zašto provjeravaš `response.ok` kad već imaš `try/catch`?**
+`fetch` baca pogrešku samo kad odgovor uopće ne stigne. Za status 404 ili 500 odgovor je stigao, pa se bez provjere pogreška ne bi primijetila.
+
+**Što se dogodi ako brzo promijenim godinu?**
+Čišćenje učinka postavlja `aktivan` na `false`, pa stariji odgovor više ne mijenja stanje. Uz to se rezultat prikazuje samo ako pripada trenutačnom zahtjevu.
+
+**Čemu služi `finally`?**
+Izvršava se i nakon uspjeha i nakon pogreške. U `mreza.js` uvijek gasi mjerač isteka vremena, a u `usePraznici.js` završava učitavanje.
+
+### Vježba
+
+U `api/praznici.js` promijeni `HR` u `SI`, otvori Praznike i prijeđi na godinu koja još nije spremljena. Pojavit će se slovenski praznici. Zatim vrati `HR` i ponovno otvori istu godinu da se kopija zamijeni.

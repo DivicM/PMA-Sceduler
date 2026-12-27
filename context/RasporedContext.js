@@ -1,5 +1,5 @@
-import { createContext, use, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { createContext, use, useEffect, useState } from 'react';
+import { useZapis } from '../hooks/useZapis';
 import { poredajKolegije } from '../logika/kolegij';
 import * as baza from '../storage/baza';
 import { dohvatiOmiljene, spremiOmiljene } from '../storage/postavke';
@@ -23,7 +23,7 @@ export function RasporedProvider({ children }) {
   const [iznimke, setIznimke] = useState([]);
   const [ispiti, setIspiti] = useState([]);
   const [izostanci, setIzostanci] = useState([]);
-  const zapisZakljucan = useRef(true);
+  const { zapisi, zakljucan } = useZapis();
 
   useEffect(() => {
     let aktivan = true;
@@ -55,7 +55,7 @@ export function RasporedProvider({ children }) {
         setIspiti(spremljeniIspiti);
         setIzostanci(spremljeniIzostanci);
         setStanje('spremno');
-        zapisZakljucan.current = false;
+        zakljucan.current = false;
       } catch (greska) {
         console.error(greska);
         if (aktivan) setStanje('greska');
@@ -65,23 +65,9 @@ export function RasporedProvider({ children }) {
     ucitaj();
     return () => {
       aktivan = false;
-      zapisZakljucan.current = true;
+      zakljucan.current = true;
     };
-  }, [pokusaj]);
-
-  async function zapisi(posao) {
-    if (zapisZakljucan.current) return undefined;
-    zapisZakljucan.current = true;
-    try {
-      return await posao();
-    } catch (greska) {
-      console.error(greska);
-      Alert.alert('Promjena nije spremljena', 'Podaci su ostali kakvi su bili. Pokušaj ponovno.');
-      return undefined;
-    } finally {
-      zapisZakljucan.current = false;
-    }
-  }
+  }, [pokusaj, zakljucan]);
 
   function zadrziTermine(uvjet) {
     const preostali = termini.filter(uvjet);
