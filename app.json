@@ -43,6 +43,9 @@
           "motionPermission": "Senzor pokreta mjeri učenje dok mobitel leži na stolu."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "posluzitelj": "https://moj-raspored-pomocnik.pmf-raspored.workers.dev"
+    }
   }
 }

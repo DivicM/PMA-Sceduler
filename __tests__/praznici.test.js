@@ -49,7 +49,7 @@ describe('mrežni zahtjev', () => {
   });
 
   test.each([
-    ['status 500', async () => ({ ok: false, status: 500 }), 'pogreškom 500', 500],
+    ['status 500', async () => ({ ok: false, status: 500, json: async () => JSON.parse('<html>') }), 'pogreškom 500', 500],
     [
       'neispravan JSON',
       async () => ({ ok: true, json: async () => JSON.parse('<html>') }),

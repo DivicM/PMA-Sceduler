@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { dohvatiNeradneDane } from '../api/praznici';
+import { dohvatiNazivePraznika } from '../api/praznici';
 
 export function useNeradniDani(od, doDatuma) {
   const uFokusu = useIsFocused();
@@ -14,10 +14,7 @@ export function useNeradniDani(od, doDatuma) {
 
     async function ucitaj() {
       try {
-        const popisi = await Promise.all(
-          [...new Set([prvaGodina, zadnjaGodina])].map(dohvatiNeradneDane)
-        );
-        const nazivi = new Map(popisi.flat().map(({ datum, naziv }) => [datum, naziv]));
+        const nazivi = await dohvatiNazivePraznika(prvaGodina, zadnjaGodina);
         if (aktivan) setNeradni({ nazivi, nedostupno: false });
       } catch (greska) {
         console.warn(greska);

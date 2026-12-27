@@ -17,18 +17,21 @@ const NACINI = {
   time: { uPrikaz: minuteUDate, izPrikaza: minuteIzDatea, oblikuj: oblikujVrijeme },
 };
 
-export default function PoljeBiranja({ oznaka, nacin, vrijednost, onPromijeni, greska }) {
+export default function PoljeBiranja({ oznaka, nacin, vrijednost, pocetna, onPromijeni, greska }) {
   const { colors, dark } = useTheme();
   const { uPrikaz, izPrikaza, oblikuj } = NACINI[nacin];
+  const prazno = vrijednost === null;
+  const naAndroidu = Platform.OS === 'android';
+  const ispis = prazno ? 'Odaberi' : oblikuj(vrijednost);
   const biranje = {
     mode: nacin,
-    value: uPrikaz(vrijednost),
+    value: uPrikaz(vrijednost ?? pocetna),
     onValueChange: (_, date) => onPromijeni(izPrikaza(date)),
   };
 
   return (
     <OkvirPolja oznaka={oznaka} greska={greska}>
-      {Platform.OS === 'ios' ? (
+      {!naAndroidu && !prazno ? (
         <DateTimePicker
           {...biranje}
           accessibilityLabel={oznaka}
@@ -41,11 +44,15 @@ export default function PoljeBiranja({ oznaka, nacin, vrijednost, onPromijeni, g
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${oznaka}: ${oblikuj(vrijednost)}`}
-          onPress={() => DateTimePickerAndroid.open({ ...biranje, is24Hour: true, firstDayOfWeek: 1 })}
+          accessibilityLabel={`${oznaka}: ${ispis}`}
+          onPress={() =>
+            naAndroidu
+              ? DateTimePickerAndroid.open({ ...biranje, is24Hour: true, firstDayOfWeek: 1 })
+              : onPromijeni(pocetna)
+          }
           style={[stil.gumb, { backgroundColor: colors.card, borderColor: colors.border }]}
         >
-          <Text style={[stilovi.tekst, { color: colors.text }]}>{oblikuj(vrijednost)}</Text>
+          <Text style={[stilovi.tekst, { color: colors.text }]}>{ispis}</Text>
         </Pressable>
       )}
     </OkvirPolja>

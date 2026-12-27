@@ -304,7 +304,6 @@ U `components/Fotografije.js` promijeni `quality: 0.8` u `0.3`, dodaj istu sliku
 | `logika/fokus.js` | Pravila sesije: kada mobitel leži, odgoda, pokretanje, pauza i trajanje |
 | `hooks/useFokus.js` | Akcelerometar, budan zaslon, odlazak u pozadinu i čišćenje pretplata |
 | `screens/FokusZaslon.js` | Izbor kolegija, štoperica, ručni način i spremanje |
-| `storage/kljuc.js`, `components/GeminiKljuc.js` | Gemini ključ u SecureStoreu |
 | `logika/ogledniPodaci.js` | Ogledni raspored izračunat oko današnjeg datuma |
 
 ### Put podatka od dodira do pohrane i zaslona
@@ -323,10 +322,9 @@ U `components/Fotografije.js` promijeni `quality: 0.8` u `0.3`, dodaj istu sliku
 - **Pretplata ovisi i o `useIsFocused`:** kartice ostaju u memoriji pa čišćenje samo pri uklanjanju zaslona nije dovoljno.
 - **Lokacija se čita jednom, na dodir:** praćenje u pozadini trošilo bi bateriju i tražilo širu dozvolu.
 - **Točnosti se zbrajaju:** i lokacija faksa i trenutačna lokacija imaju svoju pogrešku.
-- **Ključ je u SecureStoreu:** AsyncStorage nije šifriran. Zaslon zna samo postoji li ključ i nikad ga ponovno ne ispisuje.
 - **Ogledni podaci upisuju se u jednoj transakciji:** ako jedan upis ne uspije, baza ostaje prazna. Uvjet da je prazna provjerava se i u bazi, a ne samo na gumbu.
 
-Poznata ograničenja: ako se aplikacija potpuno ugasi usred sesije, nespremljeno vrijeme se gubi. Na iOS-u SecureStore može zadržati ključ i nakon brisanja aplikacije, pa ga prije toga treba obrisati u Postavkama.
+Poznato ograničenje: ako se aplikacija potpuno ugasi usred sesije, nespremljeno vrijeme se gubi.
 
 ### Moguća pitanja
 
@@ -342,3 +340,53 @@ Kod Fokusa se nudi ručno pokretanje i pauza. Kod lokacije se prikazuje objašnj
 ### Vježba
 
 U `logika/fokus.js` promijeni `ODGODA_MS` s `1000` na `3000` i kratko podigni mobitel tijekom učenja. Vrijeme se više neće pauzirati ako ga vratiš unutar tri sekunde. Zatim pokreni `npm test` i objasni zašto testovi odgode padaju.
+
+## Faza 8: pomoćnik
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `posluzitelj/src/index.js` | Cloudflare Worker: čuva ključ, ograničava upite i zove Gemini |
+| `posluzitelj/src/alati.js` | Opis alata koje model smije tražiti |
+| `api/pomocnik.js` | Slanje poslužitelju i prijevod pogrešaka |
+| `logika/razgovor.js` | Krug: pitanje, poziv alata, rezultat, odgovor |
+| `logika/alati.js` | Provjera parametara i čitanje podataka na mobitelu |
+| `hooks/useRazgovor.js`, `screens/RazgovorZaslon.js` | Poruke, čekanje, pogreška i prikaz |
+| `logika/promjene.js`, `screens/PregledPromjenaZaslon.js` | Ispravljanje i potvrda predloženih promjena |
+| `storage/uredaj.js` | Nasumična oznaka uređaja u SecureStoreu |
+
+### Put podatka od dodira do pohrane i zaslona
+
+1. Student pita "Imam li što 14. 2. u 18:00?". Aplikacija pitanje šalje poslužitelju, a on dodaje ključ i uputu.
+2. Model ne zna raspored, pa traži alat `dohvatiRaspored` za taj datum.
+3. Aplikacija provjerava parametre, čita podatke na mobitelu i šalje samo traženi dio.
+4. Model iz njega slaže rečenicu. Ispod nje aplikacija prikazuje stvarne termine.
+5. Kod obavijesti model traži `predloziPromjene`. Upis u SQLite slijedi tek nakon pregleda i gumba "Primijeni".
+
+### Zašto ovako
+
+- **Ključ je na poslužitelju:** sve što je ugrađeno u aplikaciju može se iz nje izvući, i kad je u `.env` datoteci.
+- **Model ne dobiva cijelu bazu:** manje podataka izlazi s mobitela, troši se manje tokena, a odgovor se oslanja na točno pročitane podatke.
+- **Uputa je na poslužitelju:** aplikacija je ne može promijeniti, pa se poslužitelj teže koristi za druge svrhe.
+- **Stvarni termini ispod odgovora:** model može krivo sastaviti rečenicu, a kartice dolaze izravno iz rasporeda.
+- **Neispravan poziv vraća se modelu kao pogreška:** tako može ispraviti parametar. Broj krugova ograničen je na pet.
+- **Oznaka uređaja u SecureStoreu:** po njoj poslužitelj broji upite. Nije dokaz identiteta jer se može lažirati, pa se broji i po mrežnoj adresi.
+- **Razgovor se ne sprema:** šalje se najviše zadnjih šest pitanja, a zatvaranjem zaslona sve nestaje.
+
+Poznata ograničenja: pitanje izvan teme ipak troši malo tokena jer ga model mora pročitati. Bez prijave korisnika zloupotreba se može ograničiti, ali ne i potpuno spriječiti. Pomoćnik ne čita fotografije i ne dodaje nove kolegije, termine ni ispite.
+
+### Moguća pitanja
+
+**Što je function calling?**
+Modelu šaljemo popis alata i njihovih parametara. On ih ne izvršava, nego vraća koji mu treba i s čime. Aplikacija odlučuje, izvršava i vraća rezultat.
+
+**Može li zalijepljena obavijest natjerati model da obriše raspored?**
+Ne može. Alat za brisanje ne postoji, a jedini alat za promjene samo priprema prijedlog koji student mora potvrditi.
+
+**Zašto ostale mogućnosti rade i kad poslužitelj ne radi?**
+Raspored, pretrage i pohrana su na uređaju. Pomoćnik je zaseban zaslon i nijedna druga mogućnost ne ovisi o njemu.
+
+### Vježba
+
+U `logika/alati.js` promijeni `KRAJ_DANA` s `1200` na `1320` i pitaj "Kad sam slobodan u petak?". Slobodno vrijeme sada traje do 22:00. Zatim pokreni `npm test` i pronađi test koji to primjećuje.

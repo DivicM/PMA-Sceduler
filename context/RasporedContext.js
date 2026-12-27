@@ -28,6 +28,7 @@ export function RasporedProvider({ children }) {
   const [ispiti, setIspiti] = useState([]);
   const [izostanci, setIzostanci] = useState([]);
   const [vrijemeUcenja, setVrijemeUcenja] = useState(new Map());
+  const [prijedlog, setPrijedlog] = useState(null);
   const { zapisi, zakljucan } = useZapis();
 
   useEffect(() => {
@@ -97,6 +98,16 @@ export function RasporedProvider({ children }) {
     setIzostanci((prije) => prije.filter((izostanak) => !jeTrazeni(izostanak)));
   }
 
+  const spremiIznimke = (nove) =>
+    zapisi(async () => {
+      await baza.spremiIznimke(nove);
+      for (const iznimka of nove) {
+        zamijeniIznimku(iznimka);
+        if (iznimka.vrsta === 'otkazano') makniIzostanak(iznimka.termin_id, iznimka.izvorni_datum);
+      }
+      return true;
+    });
+
   function ucitajPonovno() {
     setStanje('ucitavanje');
     setPokusaj((broj) => broj + 1);
@@ -111,6 +122,8 @@ export function RasporedProvider({ children }) {
     ispiti,
     izostanci,
     vrijemeUcenja,
+    prijedlog,
+    setPrijedlog,
     ucitajPonovno,
     ucitajOglednePodatke: () =>
       zapisi(async () => {
@@ -174,13 +187,9 @@ export function RasporedProvider({ children }) {
         zamijeniIznimku(iznimka);
         return true;
       }),
+    spremiIznimke,
     otkaziPojavu: (termin_id, izvorni_datum) =>
-      zapisi(async () => {
-        await baza.otkaziPojavu(termin_id, izvorni_datum);
-        zamijeniIznimku({ termin_id, izvorni_datum, vrsta: 'otkazano' });
-        makniIzostanak(termin_id, izvorni_datum);
-        return true;
-      }),
+      spremiIznimke([{ termin_id, izvorni_datum, vrsta: 'otkazano' }]),
     dodajIzostanak: (termin_id, datum) =>
       zapisi(async () => {
         await baza.dodajIzostanak(termin_id, datum);

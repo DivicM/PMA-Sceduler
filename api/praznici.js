@@ -32,3 +32,9 @@ export async function dohvatiNeradneDane(godina) {
   const kopija = await dohvatiKopijuPraznika(godina);
   return kopija ? kopija.praznici : preuzmiPraznike(godina);
 }
+
+export async function dohvatiNazivePraznika(od, doDatuma) {
+  const godine = new Set([od.slice(0, 4), doDatuma.slice(0, 4)]);
+  const popisi = await Promise.all([...godine].map(dohvatiNeradneDane));
+  return new Map(popisi.flat().map(({ datum, naziv }) => [datum, naziv]));
+}

@@ -33,7 +33,7 @@ export const pomakniPocetak = (unos, pocetak) => ({
   ...unos,
   pocetak,
   kraj:
-    unos.kraj > unos.pocetak
+    unos.pocetak !== null && unos.kraj > unos.pocetak
       ? Math.min(pocetak + unos.kraj - unos.pocetak, ZADNJA_MINUTA)
       : unos.kraj,
 });

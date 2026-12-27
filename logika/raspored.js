@@ -91,7 +91,7 @@ export function slozRaspored({ termini, iznimke, ispiti = [], od, doDatuma }) {
 
 const odrzavaSe = ({ stanje }) => stanje !== 'otkazano';
 
-export function nadiSljedecu({ termini, iznimke, ispiti }, vrsta, danas, minuta) {
+export function nadiNadolazece({ termini, iznimke, ispiti }, danas, minuta = -1) {
   const doDatuma = [
     danas,
     ...termini.map(({ vrijedi_do }) => vrijedi_do),
@@ -99,13 +99,13 @@ export function nadiSljedecu({ termini, iznimke, ispiti }, vrsta, danas, minuta)
     ...ispiti.map(({ datum }) => datum),
   ].reduce((zadnji, datum) => (datum > zadnji ? datum : zadnji));
 
-  return slozRaspored({ termini, iznimke, ispiti, od: danas, doDatuma }).find(
-    (pojava) =>
-      pojava.vrsta === vrsta &&
-      odrzavaSe(pojava) &&
-      (pojava.datum > danas || pojava.pocetak > minuta)
+  return slozRaspored({ termini, iznimke, ispiti, od: danas, doDatuma }).filter(
+    (pojava) => odrzavaSe(pojava) && (pojava.datum > danas || pojava.pocetak > minuta)
   );
 }
+
+export const nadiSljedecu = (raspored, vrsta, danas, minuta) =>
+  nadiNadolazece(raspored, danas, minuta).find((pojava) => pojava.vrsta === vrsta);
 
 export function nadiPreklapanja(nove, postojece) {
   const poDatumu = new Map();

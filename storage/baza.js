@@ -188,11 +188,15 @@ export async function obrisiIzostanak(termin_id, datum) {
   ]);
 }
 
-export async function otkaziPojavu(termin_id, izvorni_datum) {
+export async function spremiIznimke(iznimke) {
   const baza = await dohvatiBazu();
   await baza.withTransactionAsync(async () => {
-    await spremiIznimku({ termin_id, izvorni_datum, vrsta: 'otkazano' });
-    await obrisiIzostanak(termin_id, izvorni_datum);
+    for (const iznimka of iznimke) {
+      await spremiIznimku(iznimka);
+      if (iznimka.vrsta === 'otkazano') {
+        await obrisiIzostanak(iznimka.termin_id, iznimka.izvorni_datum);
+      }
+    }
   });
 }
 

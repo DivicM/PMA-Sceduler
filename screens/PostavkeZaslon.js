@@ -1,4 +1,3 @@
-import GeminiKljuc from '../components/GeminiKljuc';
 import IzborOpcija from '../components/IzborOpcija';
 import LokacijaFaksa from '../components/LokacijaFaksa';
 import Obrazac from '../components/Obrazac';
@@ -20,7 +19,6 @@ export default function PostavkeZaslon() {
         />
       </OkvirPolja>
       <LokacijaFaksa />
-      <GeminiKljuc />
     </Obrazac>
   );
 }

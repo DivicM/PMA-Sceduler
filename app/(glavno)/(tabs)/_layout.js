@@ -1,6 +1,7 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { Tabs } from 'expo-router/js-tabs';
 import GumbIzbornika from '../../../components/GumbIzbornika';
+import GumbPomocnika from '../../../components/GumbPomocnika';
 
 const TABOVI = [
   { name: 'index', title: 'Danas', ikona: 'today' },
@@ -11,7 +12,12 @@ const TABOVI = [
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerLeft: () => <GumbIzbornika /> }}>
+    <Tabs
+      screenOptions={{
+        headerLeft: () => <GumbIzbornika />,
+        headerRight: () => <GumbPomocnika />,
+      }}
+    >
       {TABOVI.map(({ name, title, ikona }) => (
         <Tabs.Screen
           key={name}

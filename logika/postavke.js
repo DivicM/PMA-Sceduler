@@ -6,7 +6,7 @@ export const TEME = [
   { vrijednost: 'dark', naziv: 'Tamna' },
 ];
 
-export const POCETNE_POSTAVKE = { tema: 'auto', faks: null };
+export const POCETNE_POSTAVKE = { tema: 'auto', faks: null, pristanak: false };
 
 export function procitajPostavke(zapis) {
   return {
@@ -14,5 +14,6 @@ export function procitajPostavke(zapis) {
       ? zapis.tema
       : POCETNE_POSTAVKE.tema,
     faks: jeLokacija(zapis?.faks) ? zapis.faks : POCETNE_POSTAVKE.faks,
+    pristanak: zapis?.pristanak === true,
   };
 }

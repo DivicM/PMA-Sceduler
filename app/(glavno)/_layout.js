@@ -35,6 +35,7 @@ export default function StackLayout() {
       <Stack.Screen name="obrasci/kolegij" options={{ title: 'Novi kolegij' }} />
       <Stack.Screen name="obrasci/termin" options={{ title: 'Novi termin' }} />
       <Stack.Screen name="obrasci/ispit" options={{ title: 'Novi ispit' }} />
+      <Stack.Screen name="razgovor" options={{ title: 'Pomoćnik' }} />
       <Stack.Screen name="pregled-promjena" options={{ title: 'Pregled promjena' }} />
     </Stack>
   );

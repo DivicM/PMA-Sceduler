@@ -2,14 +2,12 @@ import { createContext, use, useEffect, useState } from 'react';
 import { Appearance } from 'react-native';
 import { useZapis } from '../hooks/useZapis';
 import { POCETNE_POSTAVKE } from '../logika/postavke';
-import { dohvatiKljuc, obrisiKljuc, spremiKljuc } from '../storage/kljuc';
 import { dohvatiPostavke, spremiPostavke } from '../storage/postavke';
 
 const PostavkeContext = createContext(null);
 
 export function PostavkeProvider({ children }) {
   const [postavke, setPostavke] = useState(null);
-  const [imaKljuc, setImaKljuc] = useState(false);
   const { zapisi, zakljucan } = useZapis();
 
   useEffect(() => {
@@ -22,14 +20,7 @@ export function PostavkeProvider({ children }) {
       } catch (greska) {
         console.warn('Postavke se ne mogu pročitati, koriste se početne', greska);
       }
-      let kljuc = null;
-      try {
-        kljuc = await dohvatiKljuc();
-      } catch (greska) {
-        console.warn('Gemini ključ se ne može pročitati', greska);
-      }
       if (!aktivan) return;
-      setImaKljuc(Boolean(kljuc));
       Appearance.setColorScheme(spremljene.tema);
       setPostavke(spremljene);
       zakljucan.current = false;
@@ -46,19 +37,6 @@ export function PostavkeProvider({ children }) {
 
   const vrijednost = {
     ...postavke,
-    imaKljuc,
-    spremiKljuc: (kljuc) =>
-      zapisi(async () => {
-        await spremiKljuc(kljuc);
-        setImaKljuc(true);
-        return true;
-      }),
-    obrisiKljuc: () =>
-      zapisi(async () => {
-        await obrisiKljuc();
-        setImaKljuc(false);
-        return true;
-      }),
     promijeniPostavke: (izmjene) =>
       zapisi(async () => {
         const nove = { ...postavke, ...izmjene };
