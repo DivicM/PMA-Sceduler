@@ -1,3 +1,4 @@
+import { VREMENA_PODSJETNIKA } from './podsjetnici';
 import { jeLokacija } from './udaljenost';
 
 export const TEME = [
@@ -6,14 +7,16 @@ export const TEME = [
   { vrijednost: 'dark', naziv: 'Tamna' },
 ];
 
-export const POCETNE_POSTAVKE = { tema: 'auto', faks: null, pristanak: false };
+export const POCETNE_POSTAVKE = { tema: 'auto', faks: null, pristanak: false, podsjetnik: 0 };
+
+const iliPocetna = (opcije, vrijednost, pocetna) =>
+  opcije.some((opcija) => opcija.vrijednost === vrijednost) ? vrijednost : pocetna;
 
 export function procitajPostavke(zapis) {
   return {
-    tema: TEME.some(({ vrijednost }) => vrijednost === zapis?.tema)
-      ? zapis.tema
-      : POCETNE_POSTAVKE.tema,
+    tema: iliPocetna(TEME, zapis?.tema, POCETNE_POSTAVKE.tema),
     faks: jeLokacija(zapis?.faks) ? zapis.faks : POCETNE_POSTAVKE.faks,
     pristanak: zapis?.pristanak === true,
+    podsjetnik: iliPocetna(VREMENA_PODSJETNIKA, zapis?.podsjetnik, POCETNE_POSTAVKE.podsjetnik),
   };
 }

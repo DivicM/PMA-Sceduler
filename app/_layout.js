@@ -5,6 +5,7 @@ import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import GumbIzbornika from '../components/GumbIzbornika';
+import Podsjetnici from '../components/Podsjetnici';
 import { PostavkeProvider, usePostavke } from '../context/PostavkeContext';
 import { RasporedProvider } from '../context/RasporedContext';
 import { svijetlaTema, tamnaTema } from '../styles/teme';
@@ -38,6 +39,7 @@ function Navigacija() {
     <ThemeProvider value={tamna ? tamnaTema : svijetlaTema}>
       <StatusBar style={tamna ? 'light' : 'dark'} />
       <RasporedProvider>
+        <Podsjetnici />
         <Drawer screenOptions={{ headerLeft: () => <GumbIzbornika /> }}>
           <Drawer.Screen name="(glavno)" options={opcijeGlavnog} />
           <Drawer.Screen

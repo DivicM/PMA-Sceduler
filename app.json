@@ -42,6 +42,12 @@
         {
           "motionPermission": "Senzor pokreta mjeri učenje dok mobitel leži na stolu."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
       ]
     ],
     "extra": {

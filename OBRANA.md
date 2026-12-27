@@ -390,3 +390,61 @@ Raspored, pretrage i pohrana su na uređaju. Pomoćnik je zaseban zaslon i nijed
 ### Vježba
 
 U `logika/alati.js` promijeni `KRAJ_DANA` s `1200` na `1320` i pitaj "Kad sam slobodan u petak?". Slobodno vrijeme sada traje do 22:00. Zatim pokreni `npm test` i pronađi test koji to primjećuje.
+
+## Faza 9: podsjetnici i završna provjera
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `logika/podsjetnici.js` | Računa koji podsjetnici trebaju postojati, kada i s kojim tekstom |
+| `components/obavijesti.js` | Jedino mjesto koje koristi `expo-notifications` |
+| `components/Podsjetnici.js` | Ponovno usklađuje obavijesti kad se promijene raspored, postavka ili dan |
+| `components/PostavkaPodsjetnika.js` | Izbor vremena i upozorenje kad su obavijesti isključene |
+| `hooks/useDopusteneObavijesti.js` | Provjerava dozvolu i nakon povratka iz postavki uređaja |
+
+### Put podatka od dodira do pohrane i zaslona
+
+1. Odabir "30 min prije" traži dozvolu. Ako nije dana, postavka ostaje kakva je bila.
+2. Vrijeme se sprema u AsyncStorage i mijenja stanje u `PostavkeContext`.
+3. `Podsjetnici` nema vlastiti prikaz. Njegov `useEffect` poziva `slozPodsjetnike` za sljedećih 7 dana.
+4. `uskladiObavijesti` briše stare podsjetnike aplikacije i zakazuje nove.
+5. Isti se postupak ponavlja kad se termin promijeni, otkaže ili obriše.
+
+### Zašto ovako
+
+- **Svi se podsjetnici slažu ispočetka:** ne treba pamtiti koja obavijest pripada kojem terminu, pa nijedna stara ne može ostati.
+- **Sedam dana i najviše 60 podsjetnika:** iOS čuva ograničen broj zakazanih obavijesti.
+- **Usklađivanja idu jedno za drugim:** bez reda bi dvije brze promjene istodobno brisale i zakazivale, pa bi nastali dvostruki podsjetnici.
+- **Samo lokalne obavijesti:** zakazuje ih sam uređaj, bez poslužitelja. Rade i u Expo Gou.
+- **Pogreška se samo bilježi:** ako obavijesti ne rade, raspored i dalje radi.
+
+Podsjetnik stiže i za nastavu na praznik jer termin ostaje u rasporedu dok ga student ne otkaže.
+
+### Moguća pitanja
+
+**Zašto podsjetnici ne stižu ako dugo ne otvorim aplikaciju?**
+Zakazani su samo za sljedećih 7 dana. Novi se računaju kad se aplikacija otvori.
+
+**Što ako korisnik odbije dozvolu, pa se predomisli?**
+Uključi je u postavkama uređaja. Pri povratku `useSada` osvježava vrijeme, dozvola se ponovno provjerava i podsjetnici se zakazuju.
+
+**Koja je razlika između lokalne i udaljene obavijesti?**
+Lokalnu zakazuje aplikacija na uređaju. Udaljenu šalje poslužitelj preko Appleova ili Googleova servisa.
+
+### Vježba
+
+U `logika/podsjetnici.js` dodaj u `VREMENA_PODSJETNIKA` opciju `{ vrijednost: 5, naziv: '5 min prije' }`. Pojavit će se u Postavkama bez druge izmjene, jer isti popis služi i za provjeru spremljene vrijednosti.
+
+## Gdje je koje gradivo
+
+| Vježba | Gradivo | Gdje se vidi |
+|---|---|---|
+| P01 | Rad bez interneta, različiti zasloni, dozvole, povratak iz pozadine | `storage/baza.js`, `screens/TjedanZaslon.js`, `components/dozvola.js`, `hooks/useSada.js` |
+| P02 | Komponente, props, stanje, `map`, callback roditelju, nepromjenjivo ažuriranje | `components/IzborOpcija.js`, `screens/KolegijiZaslon.js`, `context/RasporedContext.js` |
+| P03 | Stilovi, Flexbox, širina zaslona, tipkovnica, sigurna područja, pristupačnost | `styles/stilovi.js`, `screens/TjedanZaslon.js`, `components/Obrazac.js`, `components/Gumb.js` |
+| P04 | Expo Router, `Link`, `push`, `back`, `replace`, dinamičke rute, nepostojeći ID | `components/KarticaKolegija.js`, `screens/ObrazacKolegijaZaslon.js`, `screens/DetaljiKolegijaZaslon.js`, `logika/id.js` |
+| P05 | Drawer, Stack i Tabs, ikone, `headerLeft`, `headerRight`, `setOptions` | `app/_layout.js`, `app/(glavno)/_layout.js`, `app/(glavno)/(tabs)/_layout.js`, `screens/DetaljiKolegijaZaslon.js` |
+| P06 | `fetch`, `response.ok`, JSON, čišćenje učinka, `try/catch/finally`, `FlatList`, stanja prikaza | `api/mreza.js`, `hooks/usePraznici.js`, `screens/PrazniciZaslon.js` |
+| P07 | Context, AsyncStorage, `useRef` kao zaštita upisa, SQLite, SecureStore, preuzimanje datoteke | `context/PostavkeContext.js`, `storage/postavke.js`, `hooks/useZapis.js`, `storage/baza.js`, `storage/uredaj.js`, `storage/prilozi.js` |
+| P08 | Dozvole, galerija, kamera, datoteke, lokacija, akcelerometar | `components/dozvola.js`, `components/Fotografije.js`, `storage/prilozi.js`, `components/lokacija.js`, `hooks/useFokus.js` |
