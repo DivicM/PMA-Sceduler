@@ -102,3 +102,52 @@ React uspoređuje reference. `push` mijenja isto polje, pa React ne bi vidio pro
 ### Vježba
 
 Dodaj boju "Žuta": u `styles/teme.js` dodaj `{ vrijednost: 'zuta', naziv: 'Žuta' }` u `BOJE_KOLEGIJA` i ključ `zuta` u `kolegiji` obje teme. Obrazac se mijenja sam jer opcije crta s `map`.
+
+## Faza 3: termini, Danas, Tjedan, iznimke i preklapanja
+
+### Najvažnije datoteke
+
+| Datoteka | Čemu služi |
+|---|---|
+| `logika/datum.js` | Računanje s datumima oblika `YYYY-MM-DD` i ispis na hrvatskom |
+| `logika/raspored.js` | Iz termina i iznimki slaže raspored, traži preklapanja i slobodna razdoblja |
+| `logika/termin.js` | Provjera unosa termina i nazivi vrsta i ponavljanja |
+| `components/ObrazacTermina.js` | Termin za sve tjedne |
+| `components/ObrazacIznimke.js` | Otkazivanje ili premještanje za samo jedan datum |
+| `components/PoljeBiranja.js` | Izvorni birač datuma i vremena za iOS i Android |
+| `hooks/useObrazac.js` | Zajedničko stanje obrazaca: unos, pogreške i zauzetost |
+| `hooks/useSada.js` | Trenutačno vrijeme; osvježava se i pri povratku iz pozadine |
+| `__tests__/` | Testovi logike, pokreću se s `npm test` |
+
+### Put podatka od dodira do pohrane i zaslona
+
+1. Dodir na termin u Danas otvara `/obrasci/termin?id=5&datum=2026-10-05`. Bez parametra `datum` isti zaslon uređuje sve tjedne.
+2. "Otkaži ovaj termin" traži potvrdu, a zatim Context sprema iznimku u tablicu `iznimke`.
+3. Nakon uspješnog zapisa mijenja se stanje `iznimke`.
+4. Danas i Tjedan pozivaju `slozRaspored`, koji iz termina i iznimki ponovno računa raspored.
+5. Kartica za taj datum prikazuje "Otkazano", a drugi tjedni ostaju isti.
+
+### Zašto ovako
+
+- **Sprema se pravilo, a ne svaki datum:** jedan red kaže "ponedjeljkom od listopada do siječnja". Alternativa je red za svaki tjedan, ali bi tada promjena dvorane mijenjala petnaestak redova.
+- **Iznimke su u zasebnoj tablici:** termin ostaje netaknut, pa se otkazivanje poništava brisanjem jednog reda.
+- **Raspored se računa, ne sprema u stanje:** ne može se dogoditi da prikaz i podaci ne odgovaraju.
+- **Računanje s datumima ide kroz UTC:** dan u UTC-u uvijek ima 24 sata. Uz lokalno vrijeme bi promjena na ljetno vrijeme mogla pomaknuti datum.
+- **"Svaki drugi tjedan" broji se od prvog održanog termina**, a ne od parnog tjedna u godini, pa ritam ostaje isti i nakon Nove godine.
+- **Preklapanje je `početakA < krajB` i `početakB < krajA`:** zbog strogog znaka `<` termini 10:00–12:00 i 12:00–14:00 se ne preklapaju.
+- **Birač datuma `@react-native-community/datetimepicker`:** korisnik ne može upisati nepostojeći datum. Uključen je u Expo Go.
+
+### Moguća pitanja
+
+**Zašto ne `new Date('2026-10-05')`?**
+Takav tekst JavaScript tumači kao ponoć po UTC-u. U vremenskoj zoni iza UTC-a lokalni datum bio bi 4. listopada. Zato se godina, mjesec i dan čitaju zasebno.
+
+**Kako premješten termin završi u drugom tjednu?**
+`slozRaspored` ga izbacuje s izvornog datuma. Zatim zasebno traži premještene termine čiji je novi datum u prikazanom tjednu.
+
+**Što radi funkcija čišćenja u `useSada`?**
+Zaustavlja `setInterval` i uklanja pretplatu na `AppState`. Bez toga bi mjerač radio i nakon uklanjanja zaslona.
+
+### Vježba
+
+U `screens/TjedanZaslon.js` sakrij dane bez termina: prije `dani.map` dodaj `.filter((dan) => pojave.some(({ datum }) => datum === dan))`.

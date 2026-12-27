@@ -6,7 +6,15 @@
     "scheme": "mojraspored",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "platforms": ["ios", "android"],
-    "plugins": ["expo-router", "expo-status-bar", "@react-native-vector-icons/ionicons"]
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "@react-native-vector-icons/ionicons",
+      "@react-native-community/datetimepicker"
+    ]
   }
 }

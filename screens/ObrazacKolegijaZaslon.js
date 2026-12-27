@@ -1,15 +1,15 @@
 import { useLocalSearchParams, useNavigation, useRouter, useTheme } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Text } from 'react-native';
+import { useEffect, useRef } from 'react';
 import Gumb from '../components/Gumb';
 import IzborOpcija from '../components/IzborOpcija';
 import Obrazac from '../components/Obrazac';
+import OkvirPolja from '../components/OkvirPolja';
 import Polje from '../components/Polje';
 import Poruka from '../components/Poruka';
 import { useRaspored } from '../context/RasporedContext';
+import { useObrazac } from '../hooks/useObrazac';
 import { procitajId } from '../logika/id';
 import { NAJDULJI_NAZIV, provjeriKolegij } from '../logika/kolegij';
-import { stilovi } from '../styles/stilovi';
 import { BOJE_KOLEGIJA } from '../styles/teme';
 
 export default function ObrazacKolegijaZaslon() {
@@ -21,14 +21,12 @@ export default function ObrazacKolegijaZaslon() {
   const uredivanje = parametar !== undefined;
   const postojeci = kolegiji.find(({ id }) => id === procitajId(parametar));
 
-  const [unos, setUnos] = useState({
+  const { unos, greske, zauzet, promijeni, predaj } = useObrazac({
     naziv: postojeci?.naziv ?? '',
     profesor: postojeci?.profesor ?? '',
     boja: postojeci?.boja ?? BOJE_KOLEGIJA[0].vrijednost,
     izostanci: String(postojeci?.dopusteni_izostanci ?? ''),
   });
-  const [greske, setGreske] = useState({});
-  const [sprema, setSprema] = useState(false);
   const poljeProfesor = useRef(null);
   const poljeIzostanci = useRef(null);
 
@@ -42,21 +40,11 @@ export default function ObrazacKolegijaZaslon() {
     );
   }
 
-  const promijeni = (polje) => (vrijednost) => {
-    setUnos((prije) => ({ ...prije, [polje]: vrijednost }));
-    setGreske((prije) => ({ ...prije, [polje]: undefined }));
-  };
-
-  async function spremi() {
-    const provjera = provjeriKolegij(unos);
-    setGreske(provjera.greske);
-    if (!provjera.ispravno) return;
-
-    setSprema(true);
-    const id = await spremiKolegij({ ...provjera.kolegij, id: postojeci?.id });
-    if (!id) setSprema(false);
-    else if (uredivanje) router.back();
-    else router.replace(`/kolegiji/${id}`);
+  async function spremi(zapis) {
+    const id = await spremiKolegij({ ...zapis, id: postojeci?.id });
+    if (id && uredivanje) router.back();
+    else if (id) router.replace(`/kolegiji/${id}`);
+    return id;
   }
 
   return (
@@ -93,14 +81,19 @@ export default function ObrazacKolegijaZaslon() {
         keyboardType="number-pad"
         maxLength={2}
       />
-      <Text style={[stilovi.oznaka, { color: colors.text }]}>Boja</Text>
-      <IzborOpcija
-        oznaka="Boja kolegija"
-        opcije={BOJE_KOLEGIJA.map((boja) => ({ ...boja, boja: colors.kolegiji[boja.vrijednost] }))}
-        odabrano={unos.boja}
-        onOdaberi={promijeni('boja')}
+      <OkvirPolja oznaka="Boja">
+        <IzborOpcija
+          oznaka="Boja kolegija"
+          opcije={BOJE_KOLEGIJA.map((boja) => ({ ...boja, boja: colors.kolegiji[boja.vrijednost] }))}
+          odabrano={unos.boja}
+          onOdaberi={promijeni('boja')}
+        />
+      </OkvirPolja>
+      <Gumb
+        naslov={zauzet ? 'Spremanje…' : 'Spremi'}
+        onemogucen={zauzet}
+        onPress={() => predaj(provjeriKolegij, spremi)}
       />
-      <Gumb naslov={sprema ? 'Spremanje…' : 'Spremi'} onemogucen={sprema} onPress={spremi} />
     </Obrazac>
   );
 }

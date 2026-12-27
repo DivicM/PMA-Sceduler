@@ -93,32 +93,96 @@ function dohvatiBazu() {
   return veza;
 }
 
-export async function dohvatiKolegije() {
+const STUPCI = {
+  kolegiji: ['naziv', 'profesor', 'boja', 'dopusteni_izostanci'],
+  termini: [
+    'kolegij_id',
+    'vrsta',
+    'dan',
+    'pocetak',
+    'kraj',
+    'dvorana',
+    'ponavljanje',
+    'vrijedi_od',
+    'vrijedi_do',
+  ],
+};
+
+async function dohvatiZapise(tablica) {
   const baza = await dohvatiBazu();
-  return baza.getAllAsync('SELECT id, naziv, profesor, boja, dopusteni_izostanci FROM kolegiji');
+  return baza.getAllAsync(`SELECT id, ${STUPCI[tablica].join(', ')} FROM ${tablica}`);
 }
 
-export async function spremiKolegij({ id, naziv, profesor, boja, dopusteni_izostanci }) {
+async function spremiZapis(tablica, zapis) {
   const baza = await dohvatiBazu();
-  const vrijednosti = [naziv, profesor, boja, dopusteni_izostanci];
+  const stupci = STUPCI[tablica];
+  const vrijednosti = stupci.map((stupac) => zapis[stupac]);
 
-  if (!id) {
+  if (!zapis.id) {
     const { lastInsertRowId } = await baza.runAsync(
-      'INSERT INTO kolegiji (naziv, profesor, boja, dopusteni_izostanci) VALUES (?, ?, ?, ?)',
+      `INSERT INTO ${tablica} (${stupci.join(', ')}) VALUES (${stupci.map(() => '?').join(', ')})`,
       vrijednosti
     );
     return lastInsertRowId;
   }
 
   const { changes } = await baza.runAsync(
-    'UPDATE kolegiji SET naziv = ?, profesor = ?, boja = ?, dopusteni_izostanci = ? WHERE id = ?',
-    [...vrijednosti, id]
+    `UPDATE ${tablica} SET ${stupci.map((stupac) => `${stupac} = ?`).join(', ')} WHERE id = ?`,
+    [...vrijednosti, zapis.id]
   );
-  if (!changes) throw new Error(`Kolegij ${id} ne postoji`);
-  return id;
+  if (!changes) throw new Error(`Zapis ${zapis.id} ne postoji u tablici ${tablica}`);
+  return zapis.id;
 }
 
-export async function obrisiKolegij(id) {
+async function obrisiZapis(tablica, id) {
   const baza = await dohvatiBazu();
-  await baza.runAsync('DELETE FROM kolegiji WHERE id = ?', [id]);
+  await baza.runAsync(`DELETE FROM ${tablica} WHERE id = ?`, [id]);
+}
+
+export const dohvatiKolegije = () => dohvatiZapise('kolegiji');
+export const spremiKolegij = (kolegij) => spremiZapis('kolegiji', kolegij);
+export const obrisiKolegij = (id) => obrisiZapis('kolegiji', id);
+
+export const dohvatiTermine = () => dohvatiZapise('termini');
+export const spremiTermin = (termin) => spremiZapis('termini', termin);
+export const obrisiTermin = (id) => obrisiZapis('termini', id);
+
+export async function dohvatiIznimke() {
+  const baza = await dohvatiBazu();
+  return baza.getAllAsync(
+    `SELECT termin_id, izvorni_datum, vrsta, novi_datum, novi_pocetak, novi_kraj, nova_dvorana
+     FROM iznimke`
+  );
+}
+
+export async function spremiIznimku(iznimka) {
+  const baza = await dohvatiBazu();
+  await baza.runAsync(
+    `INSERT INTO iznimke
+       (termin_id, izvorni_datum, vrsta, novi_datum, novi_pocetak, novi_kraj, nova_dvorana)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (termin_id, izvorni_datum) DO UPDATE SET
+       vrsta = excluded.vrsta,
+       novi_datum = excluded.novi_datum,
+       novi_pocetak = excluded.novi_pocetak,
+       novi_kraj = excluded.novi_kraj,
+       nova_dvorana = excluded.nova_dvorana`,
+    [
+      iznimka.termin_id,
+      iznimka.izvorni_datum,
+      iznimka.vrsta,
+      iznimka.novi_datum ?? null,
+      iznimka.novi_pocetak ?? null,
+      iznimka.novi_kraj ?? null,
+      iznimka.nova_dvorana ?? null,
+    ]
+  );
+}
+
+export async function obrisiIznimku(termin_id, izvorni_datum) {
+  const baza = await dohvatiBazu();
+  await baza.runAsync('DELETE FROM iznimke WHERE termin_id = ? AND izvorni_datum = ?', [
+    termin_id,
+    izvorni_datum,
+  ]);
 }

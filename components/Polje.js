@@ -1,13 +1,13 @@
 import { useTheme } from 'expo-router';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { NAJMANJI_DODIR, stilovi } from '../styles/stilovi';
+import { StyleSheet, TextInput } from 'react-native';
+import { NAJMANJI_DODIR } from '../styles/stilovi';
+import OkvirPolja from './OkvirPolja';
 
 export default function Polje({ oznaka, greska, ...svojstva }) {
   const { colors } = useTheme();
 
   return (
-    <View style={stil.polje}>
-      <Text style={[stilovi.oznaka, { color: colors.text }]}>{oznaka}</Text>
+    <OkvirPolja oznaka={oznaka} greska={greska}>
       <TextInput
         accessibilityLabel={greska ? `${oznaka}. ${greska}` : oznaka}
         inputAccessoryViewButtonLabel="Gotovo"
@@ -22,17 +22,11 @@ export default function Polje({ oznaka, greska, ...svojstva }) {
         ]}
         {...svojstva}
       />
-      {greska && (
-        <Text accessibilityLiveRegion="polite" style={[stilovi.tekst, { color: colors.pogreska }]}>
-          {greska}
-        </Text>
-      )}
-    </View>
+    </OkvirPolja>
   );
 }
 
 const stil = StyleSheet.create({
-  polje: { gap: 6 },
   unos: {
     minHeight: NAJMANJI_DODIR,
     paddingHorizontal: 12,
