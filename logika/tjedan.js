@@ -62,3 +62,15 @@ export const rasponSati = (blokovi) => ({
   prvi: Math.min(PRVI_SAT, ...blokovi.map(({ pocetak }) => Math.floor(pocetak / 60))),
   zadnji: Math.max(ZADNJI_SAT, ...blokovi.map(({ kraj }) => Math.ceil(kraj / 60))),
 });
+
+const NAJMANJI_POTEZ = 60;
+const NAJMANJI_BRZI_POTEZ = 25;
+const BRZINA_POTEZA = 500;
+
+export function smjerPoteza({ translationX, velocityX }) {
+  const put = Math.abs(translationX);
+  const brz = Math.abs(velocityX) >= BRZINA_POTEZA && translationX * velocityX > 0;
+  return put >= NAJMANJI_POTEZ || (brz && put >= NAJMANJI_BRZI_POTEZ)
+    ? -Math.sign(translationX)
+    : 0;
+}

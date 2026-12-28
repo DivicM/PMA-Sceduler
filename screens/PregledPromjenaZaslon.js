@@ -16,7 +16,8 @@ import { stilovi } from '../styles/stilovi';
 function Pregled({ prijedlog }) {
   const router = useRouter();
   const { colors } = useTheme();
-  const { kolegiji, termini, iznimke, ispiti, spremiIznimke, setPrijedlog } = useRaspored();
+  const { kolegiji, termini, iznimke, ispiti, neradni, spremiIznimke, setPrijedlog } =
+    useRaspored();
   const pojave = nadiNadolazece({ termini, iznimke, ispiti }, izDatea(new Date())).filter(
     ({ termin_id }) => termin_id
   );
@@ -41,7 +42,9 @@ function Pregled({ prijedlog }) {
     const ostale = premjestene
       .map(({ datum }) => datum)
       .filter((datum, redni, svi) => svi.indexOf(datum) === redni)
-      .flatMap((datum) => slozRaspored({ termini, iznimke, ispiti, od: datum, doDatuma: datum }))
+      .flatMap((datum) =>
+        slozRaspored({ termini, iznimke, ispiti, neradni, od: datum, doDatuma: datum })
+      )
       .filter(({ kljuc }) => !mijenjane.has(kljuc));
 
     const spremljeno =

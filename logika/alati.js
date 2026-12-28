@@ -1,7 +1,22 @@
-import { dodajDane, jeDatum, nazivDana, oblikujRaspon, razlikaDana } from './datum';
+import {
+  dodajDane,
+  izDatea,
+  jeDatum,
+  minuteIzDatea,
+  nazivDana,
+  oblikujRaspon,
+  oblikujVrijeme,
+  razlikaDana,
+} from './datum';
 import { oblikujTrajanje } from './fokus';
+import { opisiIzostanke, slozDolaske } from './izostanci';
+import { menzeUBlizini } from './menze';
+import { VREMENA_PODSJETNIKA } from './podsjetnici';
+import { TEME } from './postavke';
+import { oblikujEure, zbrojiStavke } from './preuzeto';
 import { slobodnaRazdoblja, slozRaspored } from './raspored';
 import { VRSTE_TERMINA } from './termin';
+import { izracunajUdaljenost, oblikujUdaljenost } from './udaljenost';
 
 export const RADNJE = [
   { vrijednost: 'otkazivanje', naziv: 'Otkazivanje' },
@@ -93,7 +108,8 @@ async function dohvatiRaspored(argumenti, { raspored, dohvatiPraznike }) {
     throw new NeispravanPoziv(`Razdoblje mora imati od i do, najviše ${NAJVISE_DANA} dana.`);
   }
 
-  const stavke = slozRaspored({ termini, iznimke, ispiti, od, doDatuma })
+  const praznici = await dohvatiPraznike(od, doDatuma);
+  const stavke = slozRaspored({ termini, iznimke, ispiti, neradni: praznici, od, doDatuma })
     .filter(
       (pojava) =>
         (!vrsta || pojava.vrsta === vrsta) &&
@@ -106,7 +122,6 @@ async function dohvatiRaspored(argumenti, { raspored, dohvatiPraznike }) {
     poDatumu.set(datum, [...(poDatumu.get(datum) ?? []), stavka]);
   }
 
-  const praznici = await dohvatiPraznike(od, doDatuma);
   const saSlobodnim = !vrsta && idevi.length === 0 && razmak < DANA_SA_SLOBODNIM;
   const datumi = saSlobodnim
     ? Array.from({ length: razmak + 1 }, (_, pomak) => dodajDane(od, pomak))
@@ -137,7 +152,7 @@ async function dohvatiRaspored(argumenti, { raspored, dohvatiPraznike }) {
 }
 
 function dohvatiKolegije(_, { raspored }) {
-  const { kolegiji, termini, izostanci, vrijemeUcenja } = raspored;
+  const { kolegiji, termini, izostanci, omiljeni, vrijemeUcenja } = raspored;
   return {
     rezultat: {
       kolegiji: kolegiji.map(({ id, naziv, profesor, dopusteni_izostanci }) => {
@@ -145,6 +160,7 @@ function dohvatiKolegije(_, { raspored }) {
         return izbaciPrazno({
           naziv,
           profesor,
+          omiljen: omiljeni.includes(id) || undefined,
           izostanci: izostanci.filter(({ termin_id }) => idevi.includes(termin_id)).length,
           dopusteniIzostanci: dopusteni_izostanci ?? 'nije upisano',
           vrijemeUcenja: oblikujTrajanje(vrijemeUcenja.get(id) ?? 0),
@@ -153,6 +169,86 @@ function dohvatiKolegije(_, { raspored }) {
     },
   };
 }
+
+function dohvatiDolaske(argumenti, { raspored }) {
+  const idevi = procitajKolegije(argumenti, raspored.kolegiji);
+  const sada = new Date();
+  const trazeni = raspored.kolegiji.filter(({ id }) => idevi.length === 0 || idevi.includes(id));
+  return {
+    rezultat: {
+      kolegiji: trazeni.map(({ id, naziv, dopusteni_izostanci }) => {
+        const dolasci = slozDolaske(raspored, id, izDatea(sada), minuteIzDatea(sada));
+        const propusteni = dolasci.filter(({ izostao }) => izostao);
+        return izbaciPrazno({
+          naziv,
+          prisutnost: dolasci.length - propusteni.length,
+          izostanci: propusteni.map(({ datum, vrsta }) => ({ datum, vrsta })),
+          dopusteniIzostanci: dopusteni_izostanci ?? 'nije upisano',
+          upozorenje: opisiIzostanke(propusteni.length, dopusteni_izostanci).upozorenje ?? '',
+        });
+      }),
+    },
+  };
+}
+
+async function dohvatiMenzu(_, { postavke, preuzmiMenzu }) {
+  if (!postavke.racun) {
+    throw new NeispravanPoziv('Student nije prijavljen. Prijava je na zaslonu AAI@EduHr račun.');
+  }
+  const { menza, preuzeto } = await preuzmiMenzu(postavke.racun.adresa);
+  return {
+    rezultat: {
+      napomena: 'Demo podaci, iznosi su izmišljeni.',
+      stanjeNaDan: preuzeto,
+      raspolozivo: oblikujEure(menza.raspolozivo),
+      ukupno: oblikujEure(menza.iznos),
+      razdoblje: { od: menza.od, do: menza.doDatuma },
+      racuni: menza.racuni.map(({ datum, vrijeme, restoran, stavke, subvencija }) => ({
+        datum,
+        vrijeme: oblikujVrijeme(vrijeme),
+        restoran,
+        jela: stavke.map(({ naziv }) => naziv),
+        placeno: oblikujEure(Math.max(0, zbrojiStavke(stavke) - subvencija)),
+        subvencija: oblikujEure(subvencija),
+      })),
+    },
+  };
+}
+
+async function dohvatiLokacije(_, { postavke, dohvatiAdresu, dohvatiPolozaj }) {
+  const { faks } = postavke;
+  if (!faks) throw new NeispravanPoziv('Faks nije odabran. Student ga bira na karti u Postavkama.');
+  const [adresa, polozaj] = await Promise.all([dohvatiAdresu(faks), dohvatiPolozaj()]);
+  return {
+    rezultat: {
+      faks: {
+        pribliznaAdresa: adresa ?? 'Nije poznata. Za nju trebaju internet i dopuštena lokacija.',
+        zracnaUdaljenostOdStudenta: polozaj
+          ? oblikujUdaljenost(izracunajUdaljenost(polozaj, faks))
+          : 'Nepoznata jer lokacija studenta nije dostupna.',
+      },
+      menze: menzeUBlizini(faks, polozaj).map(({ naziv, adresa: ulica, udaljenost }) => ({
+        naziv,
+        adresa: ulica,
+        zracnaUdaljenost: oblikujUdaljenost(udaljenost),
+      })),
+      udaljenostMenziMjeriSeOd: polozaj ? 'studenta' : 'faksa',
+    },
+  };
+}
+
+const nadiNaziv = (opcije, trazena) =>
+  opcije.find(({ vrijednost }) => vrijednost === trazena)?.naziv;
+
+const dohvatiPostavke = (_, { postavke }) => ({
+  rezultat: {
+    tema: nadiNaziv(TEME, postavke.tema),
+    podsjetnici: nadiNaziv(VREMENA_PODSJETNIKA, postavke.podsjetnik),
+    faksOdabran: postavke.faks !== null,
+    prijavljen: postavke.racun !== null,
+    ...(postavke.racun && { rasporedPreuzet: postavke.racun.osvjezeno }),
+  },
+});
 
 async function dohvatiBiljesku(argumenti, { raspored, procitajBiljesku }) {
   const idevi = procitajKolegije(argumenti, raspored.kolegiji);
@@ -196,7 +292,16 @@ function predloziPromjene({ promjene }, { raspored }) {
   };
 }
 
-export const ALATI = { dohvatiRaspored, dohvatiKolegije, dohvatiBiljesku, predloziPromjene };
+export const ALATI = {
+  dohvatiRaspored,
+  dohvatiKolegije,
+  dohvatiDolaske,
+  dohvatiMenzu,
+  dohvatiLokacije,
+  dohvatiPostavke,
+  dohvatiBiljesku,
+  predloziPromjene,
+};
 
 export async function izvrsiAlat({ name, arguments: argumenti }, podaci) {
   if (!Object.hasOwn(ALATI, name)) return { rezultat: { greska: 'Alat ne postoji.' } };

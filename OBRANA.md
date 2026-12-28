@@ -162,14 +162,14 @@ U `screens/DogadajZaslon.js` prikaži trajanje: ispod vremena dodaj `<Podatak ik
 |---|---|
 | `screens/ObrazacIspitaZaslon.js` | Unos i uređivanje kolokvija ili ispita |
 | `screens/DetaljiIspitaZaslon.js` | Detalji, uređivanje i brisanje ispita |
-| `components/PopisIzostanaka.js` | Broj izostanaka, upozorenje i uklanjanje |
+| `components/Dolasci.js` | Tablica održane nastave na detaljima kolegija: zeleno je prisutnost, crveno izostanak |
 | `hooks/useRasporedRazdoblja.js` | Raspored za zadane datume, zajednički za Danas i Tjedan |
 | `logika/sada.js` | `nadiSadaIliIduce` pronalazi što traje ili što je iduće |
-| `logika/izostanci.js` | Tekst i upozorenje o broju izostanaka |
+| `logika/izostanci.js` | Slaganje tablice dolazaka te tekst i upozorenje o broju izostanaka |
 
 ### Put podatka od dodira do pohrane i zaslona
 
-1. Na današnjem ili prošlom terminu dodir na "Zabilježi izostanak" poziva `dodajIzostanak` iz Contexta.
+1. Dodir na zeleni datum u tablici dolazaka ili na "Zabilježi izostanak" u detaljima termina poziva `dodajIzostanak` iz Contexta.
 2. `storage/baza.js` upisuje ID termina i izvorni datum u tablicu `izostanci`.
 3. Nakon uspješnog zapisa mijenja se stanje, a kartica prikazuje "Izostanak zabilježen".
 4. Detalji kolegija broje izostanke svih termina tog kolegija i uspoređuju ih s dopuštenim brojem.
@@ -179,6 +179,13 @@ Blok na vrhu zaslona Danas ne koristi mrežu. `nadiSadaIliIduce` računa iz poda
 ### Zašto ovako
 
 - **Ispit u rasporedu ima isti oblik kao termin:** zato ista funkcija provjerava preklapanje predavanja, vježbi i ispita. Alternativa su zasebne provjere za svaku kombinaciju.
+- **Izostanci dolaze i s demo računa:** stižu zajedno s rasporedom pri prijavi, a "Osvježi" u tablici dolazaka kasnije usklađuje samo izostanke. Bilješke, fotografije i ostatak rasporeda ostaju.
+- **Povezivanje po nazivu kolegija, vrsti, danu i početku:** poslužitelj ne zna ID-eve iz naše baze. Termin koji je student sam dodao ili pomaknuo ne može se povezati, pa njegovi izostanci ostaju netaknuti (`usporediIzostanke`).
+- **Račun ima prednost:** ručno upisan izostanak kojeg na računu nema uklanja se tek nakon potvrde.
+- **Prisutnost se ne sprema:** svaki održani termin je zelen dok student ne zabilježi izostanak. Tako se upisuje samo iznimka, a ne svaki dolazak.
+- **U tablici su samo termini koji su počeli i nisu otkazani:** `slozDolaske` koristi isti `slozRaspored` kao i Tjedan, pa praznici i otkazani termini ne ulaze.
+- **Boja nije jedini znak:** uz nju su kvačica ili križić, a čitač zaslona izgovara "prisutnost" ili "izostanak".
+- **Upozorenje pri prekoračenju:** prozor se pojavi čim se zabilježi izostanak iznad dopuštenog broja, a oznaka ostaje na kolegiju i u popisu kolegija. Ako broj nije upisan, upozorenja nema.
 - **Broj izostanaka se ne sprema, nego broji:** spremljeni broj mogao bi se razići s popisom datuma.
 - **Otkazivanje termina i brisanje izostanka su jedna transakcija:** ako jedan korak ne uspije, poništava se i drugi. Tako ne može ostati izostanak s predavanja koje nije održano.
 - **`UNIQUE (termin_id, datum)`:** baza odbija dvostruki izostanak čak i ako bi se u aplikaciji potkrala pogreška.
@@ -196,7 +203,7 @@ Tako se zna na kojem je satu student izostao i ne može se isti sat zabilježiti
 
 ### Vježba
 
-U `logika/izostanci.js` promijeni tekst upozorenja "Dosegnut je dopušteni broj izostanaka." i pogledaj ga na detaljima kolegija koji ima najveći dopušteni broj izostanaka. Zatim pokreni `npm test` i pronađi test koji to primjećuje.
+U `logika/izostanci.js` promijeni tekst upozorenja "Prekoračen je dopušteni broj izostanaka." i pogledaj ga na detaljima kolegija koji ima najveći dopušteni broj izostanaka. Zatim pokreni `npm test` i pronađi test koji to primjećuje.
 
 ## Faza 5: praznici, lokalna kopija, Postavke i tema
 
@@ -208,7 +215,7 @@ U `logika/izostanci.js` promijeni tekst upozorenja "Dosegnut je dopušteni broj 
 | `api/praznici.js` | Dohvat praznika i odluka kada se koristi spremljena kopija |
 | `logika/praznici.js` | Provjera i sređivanje odgovora servisa |
 | `hooks/usePraznici.js` | Stanja zaslona: učitavanje, pogreška, podaci |
-| `hooks/useNeradniDani.js` | Praznici za oznake u Danas i Tjedan |
+| `hooks/useNeradniDani.js` | Praznici za razdoblje koje zaslon prikazuje; popis se čuva u `RasporedContext` |
 | `context/PostavkeContext.js` | Čita, čuva i mijenja postavke |
 | `hooks/useZapis.js` | Zaključavanje zapisa, zajedničko za oba Contexta |
 
@@ -227,7 +234,9 @@ Danas i Tjedan prvo čitaju kopiju, a mrežu koriste samo ako kopije za tu godin
 
 - **Zaslon Praznici prvo pita mrežu, a raspored prvo kopiju:** na popisu su važni svježi podaci, a oznake se moraju pojaviti odmah i bez interneta.
 - **Kopija je po godini:** tjedan oko Nove godine treba praznike iz dvije godine.
-- **Praznik samo označava dan:** termini ostaju u bazi i na zaslonu jer fakultet može odlučiti drugačije.
+- **Nastava na neradni dan prikazuje se kao otkazana:** računa se u `slozPojavu`, a u bazu se ništa ne upisuje. Zato vrijedi i za kasnije dodane termine.
+- **Studentova odluka je jača od praznika:** premješten termin ostaje kakav jest, a "Nastava se ipak održava" sprema iznimku za taj datum.
+- **Isto vrijedi za kolokvije i ispite:** oni nemaju iznimke, pa se vraćaju promjenom datuma.
 - **`FlatList` umjesto `map`:** iscrtava samo vidljive retke. `map` je dovoljan za kratke popise poput gumba.
 - **`Appearance.setColorScheme`:** uz naše boje mijenja i izvorne dijelove, npr. tipkovnicu i birač datuma.
 
@@ -387,7 +396,28 @@ U `logika/fokus.js` promijeni `ODGODA_MS` s `1000` na `3000` i kratko podigni mo
 - **Oznaka uređaja u SecureStoreu:** po njoj poslužitelj broji upite. Nije dokaz identiteta jer se može lažirati, pa se broji i po mrežnoj adresi.
 - **Razgovor se ne sprema:** šalje se najviše zadnjih šest pitanja, a zatvaranjem zaslona sve nestaje.
 
-Poznata ograničenja: pitanje izvan teme ipak troši malo tokena jer ga model mora pročitati. Bez prijave korisnika zloupotreba se može ograničiti, ali ne i potpuno spriječiti. Pomoćnik ne čita fotografije i ne dodaje nove kolegije, termine ni ispite.
+### Što pomoćnik može pročitati
+
+| Alat | Podaci |
+|---|---|
+| `dohvatiRaspored` | Nastava, ispiti, praznici i slobodno vrijeme |
+| `dohvatiKolegije` | Profesori, broj izostanaka, vrijeme učenja, omiljeni |
+| `dohvatiDolaske` | Broj prisutnosti i datumi izostanaka |
+| `dohvatiMenzu` | Stanje na X-ici i zadnji računi (demo) |
+| `dohvatiLokacije` | Adresa faksa, udaljenost i menze u blizini |
+| `dohvatiPostavke` | Tema, podsjetnici, prijava i vrijeme preuzimanja |
+| `dohvatiBiljesku` | Bilješka jednog kolegija |
+
+- **Adresa faksa:** spremljene su samo koordinate. `reverseGeocodeAsync` ih pretvara u adresu preko servisa mobitela, pa je adresa približna. Bez interneta ili dopuštenja lokacije pomoćnik kaže da nije poznata.
+- **Točna lokacija ne ide modelu:** udaljenost se računa na mobitelu i šalje se samo rezultat. Pomoćnik nikad sam ne traži dopuštenje za lokaciju.
+- **Adresa za prijavu ne ide modelu:** zaslon računa obećava da ostaje na uređaju, pa pomoćnik samo uputi na taj zaslon.
+- **Pozdrav na početku:** `imeIzAdrese` u `logika/racun.js` uzima prvi dio AAI adrese, pa `ana.anic@pmfst.hr` daje "Ana". Ime se čita na uređaju i ne šalje modelu. Bez prijave ili kad je prvi dio samo inicijal, pozdrav je bez imena.
+- **Novi pristanak:** prijašnji je vrijedio za manje podataka. Zato se sprema pod novim imenom `pristanakPodaci` i aplikacija ponovno pita.
+
+- **Uvijek na zadnjoj poruci:** popis se pomiče na kraj kad se promijeni visina sadržaja (nova poruka, čekanje, pogreška) ili prostor za popis (tipkovnica). Koristi se nativni `scrollToEnd` jer `FlatList` kraj računa iz procijenjenih visina, pa kod dugih odgovora stane prerano.
+- **Opća pitanja do granice:** pomoćnik na njih odgovara u najviše dvije rečenice i vraća razgovor na aplikaciju. Nakon dva takva odgovora zaredom treće opće pitanje ne odgovara, nego predlaže pitanje o podacima studenta. Eseje, zadaće i kod ne piše. Granica je u uputi modelu na poslužitelju.
+
+Poznata ograničenja: granicu za opća pitanja provodi model, pa nije potpuno pouzdana. Potrošnju čvrsto ograničavaju broj upita u minuti i najveća duljina odgovora na poslužitelju. Bez prijave korisnika zloupotreba se može ograničiti, ali ne i potpuno spriječiti. Pomoćnik ne čita fotografije i ne dodaje nove kolegije, termine ni ispite.
 
 ### Moguća pitanja
 
@@ -432,7 +462,7 @@ U `logika/alati.js` promijeni `KRAJ_DANA` s `1200` na `1320` i pitaj "Kad sam sl
 - **Samo lokalne obavijesti:** zakazuje ih sam uređaj, bez poslužitelja. Rade i u Expo Gou.
 - **Pogreška se samo bilježi:** ako obavijesti ne rade, raspored i dalje radi.
 
-Podsjetnik stiže i za nastavu na praznik jer termin ostaje u rasporedu dok ga student ne otkaže.
+Za nastavu na praznik podsjetnik se ne zakazuje jer se ona računa kao otkazana. Ako praznici još nisu učitani, podsjetnici se slože ponovno čim stignu.
 
 ### Moguća pitanja
 
@@ -460,6 +490,7 @@ U `logika/podsjetnici.js` dodaj u `VREMENA_PODSJETNIKA` opciju `{ vrijednost: 5,
 | `api/racun.js` | Dohvaća demo raspored i stanje menze s poslužitelja |
 | `posluzitelj/src/demoRaspored.js` | Šest izmišljenih kolegija za semestar u kojem je današnji datum |
 | `screens/TjedanZaslon.js` | Odabir tjedna i slaganje cijelog prikaza |
+| `components/PotezTjedna.js` | Potez prstom po mreži: ulijevo za sljedeći, udesno za prethodni tjedan |
 | `components/MrezaTjedna.js`, `components/BlokPojave.js` | Stupci, sati i događaji na koje se može dodirnuti |
 | `logika/tjedan.js` | Kratice, dani, raspon sati i položaj događaja koji se preklapaju |
 
@@ -470,7 +501,7 @@ U `logika/podsjetnici.js` dodaj u `VREMENA_PODSJETNIKA` opciju `{ vrijednost: 5,
 3. `preuzmiRaspored` dohvaća i provjerava raspored, a `baza.zamijeniRaspored` u jednoj transakciji briše stari i upisuje novi.
 4. Tek nakon uspješne transakcije brišu se bilješke i fotografije starih kolegija, a adresa se sprema u postavke.
 5. Context ponovno čita bazu i otvara se Tjedan.
-6. Strelica ili birač mijenja `odabrani`. Iz njega se računa ponedjeljak, a `slozRaspored` slaže taj tjedan.
+6. Strelica, potez prstom ili birač mijenja `odabrani`. Iz njega se računa ponedjeljak, a `slozRaspored` slaže taj tjedan.
 7. Dodir na događaj otvara `/dogadaj?id=5&datum=2026-10-05`, a na kolokvij `/ispiti/3`.
 
 ### Zašto ovako
@@ -482,9 +513,11 @@ U `logika/podsjetnici.js` dodaj u `VREMENA_PODSJETNIKA` opciju `{ vrijednost: 5,
 - **Sprema se odabrani datum, a ne lista događaja:** događaji se uvijek računaju, pa prošli i budući tjedni rade na isti način.
 - **Vikend se pojavljuje samo kad ima događaj:** inače bi pet stupaca bilo nepotrebno uže, a premještena subotnja nastava ne smije nestati.
 - **Prikaz je od 8 do 20 sati:** širi se samo ako neki događaj počinje ranije ili završava kasnije, da ne ostane skriven.
+- **Potez se prihvaća tek nakon 20 točaka vodoravno:** okomiti pokret od 15 točaka ranije ga prekida, pa listanje i dalje radi. Tjedan se mijenja nakon 60 točaka ili kraćeg brzog poteza (`smjerPoteza`).
+- **Potez od lijevog ruba otvara izbornik:** zato prethodni tjedan traži potez koji počinje malo dalje od ruba. Strelice ostaju za čitač zaslona.
 - **Visina odgovara trajanju:** jedan sat je 60 točaka. Najkraći događaj visok je 45 da se može dodirnuti.
 
-Demo semestri su produljeni, od 1. listopada do kraja veljače i od 1. ožujka do 30. rujna, da raspored nikad ne bude prazan. Praznik se označi, ali se nastava ne briše.
+Demo semestri su produljeni, od 1. listopada do kraja veljače i od 1. ožujka do 30. rujna, da raspored nikad ne bude prazan. Nastava na praznik prikazuje se kao otkazana, ali se ne briše.
 
 ### Moguća pitanja
 
@@ -565,6 +598,7 @@ U `posluzitelj/src/demoMenza.js` promijeni `IZNOS_RAZDOBLJA` sa 6000 na 8000. Po
 | `styles/navigacija.js` | Izgled neprozirnih zaglavlja |
 | `app/(glavno)/(tabs)/_layout.js` | Nativna traka tabova |
 | `components/StogTaba.js` | Veliki naslov i stakleno zaglavlje na iOS-u, obično na Androidu |
+| `components/PadajuciIzbor.js` | Padajući izbornik za kolegij, vrstu, dan, ponavljanje i boju u obrascima; popis lebdi iznad ostalih polja (`position: 'absolute'` i `zIndex`), a pri dnu obrasca otvara se prema gore |
 | `components/IzborOpcija.js` | Do tri opcije crta kao segmente, a više njih kao oblačiće |
 | `logika/sada.js` | Što traje, što je iduće i koliko se čeka |
 | `components/SadaIliIduce.js` | Istaknuti blok na zaslonu Danas |

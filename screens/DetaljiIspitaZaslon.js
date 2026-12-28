@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import NaslovKolegija from '../components/NaslovKolegija';
+import Oznaka from '../components/Oznaka';
 import Podatak from '../components/Podatak';
 import Poruka from '../components/Poruka';
 import { potvrdi } from '../components/potvrdi';
@@ -9,12 +10,13 @@ import Radnje, { Radnja, UVLAKA } from '../components/Radnje';
 import { useRaspored } from '../context/RasporedContext';
 import { oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
 import { procitajId } from '../logika/id';
+import { opisiStanje } from '../logika/raspored';
 import { stilovi } from '../styles/stilovi';
 
 export default function DetaljiIspitaZaslon() {
   const id = procitajId(useLocalSearchParams().id);
   const router = useRouter();
-  const { kolegiji, ispiti, obrisiIspit } = useRaspored();
+  const { kolegiji, ispiti, neradni, obrisiIspit } = useRaspored();
   const [brise, setBrise] = useState(false);
   const ispit = ispiti.find((i) => i.id === id);
 
@@ -25,6 +27,8 @@ export default function DetaljiIspitaZaslon() {
   }
 
   const kolegij = kolegiji.find((k) => k.id === ispit.kolegij_id);
+
+  const praznik = neradni.get(ispit.datum);
 
   async function obrisi() {
     const potvrdeno = await potvrdi({
@@ -42,7 +46,9 @@ export default function DetaljiIspitaZaslon() {
 
   return (
     <ScrollView contentContainerStyle={stilovi.sadrzaj}>
-      <NaslovKolegija kolegij={kolegij} naslov={ispit.naziv} />
+      <NaslovKolegija kolegij={kolegij} naslov={ispit.naziv} precrtan={Boolean(praznik)}>
+        {praznik && <Oznaka vrsta="pogreska">{opisiStanje({ praznik })}</Oznaka>}
+      </NaslovKolegija>
       <Radnje uvlaka={UVLAKA.ikona}>
         <Podatak
           ikona="calendar-outline"

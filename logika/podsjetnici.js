@@ -21,16 +21,14 @@ function izracunajVrijeme({ datum, pocetak }, minutaPrije) {
   return vrijeme;
 }
 
-export function slozPodsjetnike({ kolegiji, termini, iznimke, ispiti }, minutaPrije, sada) {
+export function slozPodsjetnike(raspored, minutaPrije, sada) {
   if (!minutaPrije) return [];
   const danas = izDatea(sada);
   const granica = new Date(sada);
   granica.setDate(granica.getDate() + RAZDOBLJE_DANA);
 
   return slozRaspored({
-    termini,
-    iznimke,
-    ispiti,
+    ...raspored,
     od: danas,
     doDatuma: dodajDane(danas, RAZDOBLJE_DANA + 1),
   })
@@ -41,7 +39,7 @@ export function slozPodsjetnike({ kolegiji, termini, iznimke, ispiti }, minutaPr
     .map(({ pojava, vrijeme }) => ({
       id: `${PREFIKS_PODSJETNIKA}${pojava.kljuc}`,
       vrijeme,
-      naslov: `${kolegiji.find(({ id }) => id === pojava.kolegij_id).naziv}: ${
+      naslov: `${raspored.kolegiji.find(({ id }) => id === pojava.kolegij_id).naziv}: ${
         pojava.naziv ?? nazivVrste(pojava.vrsta)
       }`,
       tekst: [`${oblikujDanIDatum(pojava.datum)}, ${oblikujRaspon(pojava)}`, pojava.dvorana]

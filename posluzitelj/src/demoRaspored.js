@@ -1,4 +1,5 @@
 import { dodajDane, pocetakTjedna } from '../../logika/datum';
+import { prvaPojava } from '../../logika/raspored';
 
 function semestar(danas) {
   const [godina, mjesec] = danas.split('-').map(Number);
@@ -12,7 +13,14 @@ function semestar(danas) {
 export function slozDemoRaspored(danas) {
   const razdoblje = semestar(danas);
   const ponedjeljak = pocetakTjedna(danas);
-  const termin = (vrsta, dan, pocetak, kraj, dvorana, ponavljanje = 1) => ({
+  const termin = (
+    vrsta,
+    dan,
+    pocetak,
+    kraj,
+    dvorana,
+    { ponavljanje = 1, propusteno = [] } = {}
+  ) => ({
     vrsta,
     dan,
     pocetak,
@@ -20,6 +28,9 @@ export function slozDemoRaspored(danas) {
     dvorana,
     ponavljanje,
     ...razdoblje,
+    izostanci: propusteno
+      .map((tjedan) => dodajDane(prvaPojava({ dan, ...razdoblje }), 7 * tjedan))
+      .filter((datum) => datum < danas),
   });
   const ispit = (naziv, pomak, pocetak, kraj, dvorana) => ({
     naziv,
@@ -35,7 +46,7 @@ export function slozDemoRaspored(danas) {
       profesor: 'Luka Perić',
       dopusteni_izostanci: 3,
       termini: [
-        termin('predavanje', 1, 600, 720, 'B3-17'),
+        termin('predavanje', 1, 600, 720, 'B3-17', { propusteno: [2] }),
         termin('vjezbe', 3, 720, 840, 'Praktikum 2'),
       ],
       ispiti: [ispit('Obrana projekta', 23, 960, 1080, 'Praktikum 2')],
@@ -45,8 +56,8 @@ export function slozDemoRaspored(danas) {
       profesor: 'Petra Novak',
       dopusteni_izostanci: 3,
       termini: [
-        termin('predavanje', 2, 480, 600, 'A101'),
-        termin('vjezbe', 4, 600, 720, 'Praktikum 1'),
+        termin('predavanje', 2, 480, 600, 'A101', { propusteno: [1] }),
+        termin('vjezbe', 4, 600, 720, 'Praktikum 1', { propusteno: [9] }),
       ],
       ispiti: [
         ispit('1. kolokvij', -18, 1020, 1110, 'A101'),
@@ -58,8 +69,8 @@ export function slozDemoRaspored(danas) {
       profesor: 'Tomislav Babić',
       dopusteni_izostanci: 2,
       termini: [
-        termin('predavanje', 3, 480, 600, 'A203'),
-        termin('vjezbe', 5, 480, 600, 'Praktikum 3'),
+        termin('predavanje', 3, 480, 600, 'A203', { propusteno: [1, 9] }),
+        termin('vjezbe', 5, 480, 600, 'Praktikum 3', { propusteno: [3] }),
       ],
       ispiti: [ispit('Kolokvij', 4, 780, 870, 'A203')],
     },
@@ -69,10 +80,10 @@ export function slozDemoRaspored(danas) {
       dopusteni_izostanci: 3,
       termini: [
         {
-          ...termin('predavanje', 2, 720, 840, 'A101'),
+          ...termin('predavanje', 2, 720, 840, 'A101', { propusteno: [3] }),
           otkazano: [dodajDane(ponedjeljak, 8)],
         },
-        termin('vjezbe', 4, 840, 960, 'Praktikum 1', 2),
+        termin('vjezbe', 4, 840, 960, 'Praktikum 1', { ponavljanje: 2 }),
       ],
       ispiti: [],
     },
@@ -82,7 +93,7 @@ export function slozDemoRaspored(danas) {
       dopusteni_izostanci: 4,
       termini: [
         termin('predavanje', 1, 780, 900, 'B1-05'),
-        termin('vjezbe', 5, 615, 705, 'B1-05'),
+        termin('vjezbe', 5, 615, 705, 'B1-05', { propusteno: [2] }),
       ],
       ispiti: [ispit('Kolokvij', 14, 960, 1080, 'B1-05')],
     },
@@ -90,7 +101,7 @@ export function slozDemoRaspored(danas) {
       naziv: 'Engleski jezik struke',
       profesor: 'Marija Jurić',
       dopusteni_izostanci: null,
-      termini: [termin('predavanje', 4, 495, 585, 'C2-08')],
+      termini: [termin('predavanje', 4, 495, 585, 'C2-08', { propusteno: [1] })],
       ispiti: [],
     },
   ];

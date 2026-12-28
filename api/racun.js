@@ -15,7 +15,7 @@ async function dohvatiDemo(putanja) {
 
 const neispravanOdgovor = () => new MreznaGreska('Servis je vratio neispravne podatke.');
 
-export async function preuzmiRaspored(boje) {
+export async function preuzmiRaspored(boje = []) {
   const raspored = procitajPreuzetiRaspored(await dohvatiDemo('raspored'), boje);
   if (!raspored) throw neispravanOdgovor();
   return raspored;

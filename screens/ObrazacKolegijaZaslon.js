@@ -1,9 +1,8 @@
 import { useLocalSearchParams, useNavigation, useRouter, useTheme } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import Gumb from '../components/Gumb';
-import IzborOpcija from '../components/IzborOpcija';
 import Obrazac from '../components/Obrazac';
-import OkvirPolja from '../components/OkvirPolja';
+import PadajuciIzbor from '../components/PadajuciIzbor';
 import Polje from '../components/Polje';
 import Poruka from '../components/Poruka';
 import { useRaspored } from '../context/RasporedContext';
@@ -36,7 +35,10 @@ export default function ObrazacKolegijaZaslon() {
 
   if (uredivanje && !postojeci) {
     return (
-      <Poruka naslov="Kolegij nije pronađen" opis="Poveznica je neispravna ili je kolegij obrisan." />
+      <Poruka
+        naslov="Kolegij nije pronađen"
+        opis="Poveznica je neispravna ili je kolegij obrisan."
+      />
     );
   }
 
@@ -81,14 +83,13 @@ export default function ObrazacKolegijaZaslon() {
         keyboardType="number-pad"
         maxLength={2}
       />
-      <OkvirPolja oznaka="Boja">
-        <IzborOpcija
-          oznaka="Boja kolegija"
-          opcije={BOJE_KOLEGIJA.map((boja) => ({ ...boja, boja: colors.kolegiji[boja.vrijednost] }))}
-          odabrano={unos.boja}
-          onOdaberi={promijeni('boja')}
-        />
-      </OkvirPolja>
+      <PadajuciIzbor
+        oznaka="Boja"
+        opcije={BOJE_KOLEGIJA.map((boja) => ({ ...boja, boja: colors.kolegiji[boja.vrijednost] }))}
+        odabrano={unos.boja}
+        onOdaberi={promijeni('boja')}
+        premaGore
+      />
       <Gumb
         naslov={zauzet ? 'Spremanje…' : 'Spremi'}
         onemogucen={zauzet}

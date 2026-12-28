@@ -7,9 +7,8 @@ import { slozRaspored } from '../logika/raspored';
 import { PONAVLJANJA, provjeriTermin, VRSTE_TERMINA } from '../logika/termin';
 import Gumb from './Gumb';
 import IzborKolegija from './IzborKolegija';
-import IzborOpcija from './IzborOpcija';
 import Obrazac from './Obrazac';
-import OkvirPolja from './OkvirPolja';
+import PadajuciIzbor from './PadajuciIzbor';
 import PoljaVremena from './PoljaVremena';
 import Polje from './Polje';
 import PoljeBiranja from './PoljeBiranja';
@@ -36,7 +35,7 @@ function noviTermin(kolegij_id, zadnjiTermin) {
 export default function ObrazacTermina({ termin, kolegijId }) {
   const navigation = useNavigation();
   const router = useRouter();
-  const { kolegiji, termini, iznimke, ispiti, spremiTermin, obrisiTermin } = useRaspored();
+  const { kolegiji, termini, iznimke, ispiti, neradni, spremiTermin, obrisiTermin } = useRaspored();
   const { unos, setUnos, greske, zauzet, promijeni, predaj, izvrsi } = useObrazac(
     () => termin ?? noviTermin(kolegijId, termini.at(-1))
   );
@@ -46,7 +45,7 @@ export default function ObrazacTermina({ termin, kolegijId }) {
   }, [navigation, termin]);
 
   async function spremi(zapis) {
-    const razdoblje = { iznimke, od: zapis.vrijedi_od, doDatuma: zapis.vrijedi_do };
+    const razdoblje = { iznimke, neradni, od: zapis.vrijedi_od, doDatuma: zapis.vrijedi_do };
     const ostali = termini.filter(({ id }) => id !== zapis.id);
     const nastavi = await potvrdiPreklapanja(
       slozRaspored({ ...razdoblje, termini: [zapis] }),
@@ -78,22 +77,13 @@ export default function ObrazacTermina({ termin, kolegijId }) {
         onOdaberi={promijeni('kolegij_id')}
         greska={greske.kolegij_id}
       />
-      <OkvirPolja oznaka="Vrsta">
-        <IzborOpcija
-          oznaka="Vrsta termina"
-          opcije={VRSTE_TERMINA}
-          odabrano={unos.vrsta}
-          onOdaberi={promijeni('vrsta')}
-        />
-      </OkvirPolja>
-      <OkvirPolja oznaka="Dan">
-        <IzborOpcija
-          oznaka="Dan u tjednu"
-          opcije={DANI}
-          odabrano={unos.dan}
-          onOdaberi={promijeni('dan')}
-        />
-      </OkvirPolja>
+      <PadajuciIzbor
+        oznaka="Vrsta"
+        opcije={VRSTE_TERMINA}
+        odabrano={unos.vrsta}
+        onOdaberi={promijeni('vrsta')}
+      />
+      <PadajuciIzbor oznaka="Dan" opcije={DANI} odabrano={unos.dan} onOdaberi={promijeni('dan')} />
       <PoljaVremena unos={unos} setUnos={setUnos} promijeni={promijeni} greska={greske.kraj} />
       <Polje
         oznaka="Dvorana (neobavezno)"
@@ -101,14 +91,12 @@ export default function ObrazacTermina({ termin, kolegijId }) {
         onChangeText={promijeni('dvorana')}
         maxLength={50}
       />
-      <OkvirPolja oznaka="Ponavljanje">
-        <IzborOpcija
-          oznaka="Ponavljanje"
-          opcije={PONAVLJANJA}
-          odabrano={unos.ponavljanje}
-          onOdaberi={promijeni('ponavljanje')}
-        />
-      </OkvirPolja>
+      <PadajuciIzbor
+        oznaka="Ponavljanje"
+        opcije={PONAVLJANJA}
+        odabrano={unos.ponavljanje}
+        onOdaberi={promijeni('ponavljanje')}
+      />
       <RedPolja>
         <PoljeBiranja
           oznaka="Vrijedi od"

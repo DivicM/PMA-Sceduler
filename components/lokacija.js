@@ -4,8 +4,10 @@ import {
   getForegroundPermissionsAsync,
   hasServicesEnabledAsync,
   requestForegroundPermissionsAsync,
+  reverseGeocodeAsync,
 } from 'expo-location';
 import { Alert } from 'react-native';
+import { oblikujAdresu, uTocku } from '../logika/karta';
 import { zatraziDozvolu } from './dozvola';
 
 const NAJDULJE_CEKANJE_MS = 20000;
@@ -30,6 +32,15 @@ export async function dohvatiLokacijuAkoSmije() {
   try {
     const { granted } = await getForegroundPermissionsAsync();
     return granted && (await hasServicesEnabledAsync()) ? await ocitajPolozaj() : null;
+  } catch (greska) {
+    console.warn(greska);
+    return null;
+  }
+}
+
+export async function dohvatiAdresu(lokacija) {
+  try {
+    return oblikujAdresu((await reverseGeocodeAsync(uTocku(lokacija)))[0]);
   } catch (greska) {
     console.warn(greska);
     return null;

@@ -1,7 +1,9 @@
-import { createContext, use, useEffect, useState } from 'react';
+import { createContext, use, useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
+import { dohvatiNazivePraznika } from '../api/praznici';
 import { useZapis } from '../hooks/useZapis';
 import { izDatea } from '../logika/datum';
+import { izostanciKolegija, opisiIzostanke } from '../logika/izostanci';
 import { poredajKolegije } from '../logika/kolegij';
 import { slozOglednePodatke } from '../logika/ogledniPodaci';
 import * as baza from '../storage/baza';
@@ -28,6 +30,7 @@ export function RasporedProvider({ children }) {
   const [ispiti, setIspiti] = useState([]);
   const [izostanci, setIzostanci] = useState([]);
   const [vrijemeUcenja, setVrijemeUcenja] = useState(new Map());
+  const [neradni, setNeradni] = useState(new Map());
   const [prijedlog, setPrijedlog] = useState(null);
   const { zapisi, zakljucan } = useZapis();
 
@@ -80,6 +83,43 @@ export function RasporedProvider({ children }) {
     };
   }, [pokusaj, zakljucan]);
 
+  const dodajNeradne = useCallback(
+    (nazivi) =>
+      setNeradni((prije) =>
+        [...nazivi].every(([datum, naziv]) => prije.get(datum) === naziv)
+          ? prije
+          : new Map([...prije, ...nazivi])
+      ),
+    []
+  );
+
+  useEffect(() => {
+    let aktivan = true;
+
+    async function ucitajGodinu(godina) {
+      try {
+        const nazivi = await dohvatiNazivePraznika(godina, godina);
+        if (aktivan) dodajNeradne(nazivi);
+      } catch (greska) {
+        console.warn(greska);
+      }
+    }
+
+    const godina = new Date().getFullYear();
+    for (const pomak of [0, -1, 1]) ucitajGodinu(String(godina + pomak));
+    return () => {
+      aktivan = false;
+    };
+  }, [dodajNeradne]);
+
+  function upozoriNaIzostanke(noviIzostanci, termin_id) {
+    const { kolegij_id } = termini.find(({ id }) => id === termin_id);
+    const { naziv, dopusteni_izostanci } = kolegiji.find(({ id }) => id === kolegij_id);
+    const { length } = izostanciKolegija({ termini, izostanci: noviIzostanci }, kolegij_id);
+    const { prekoraceno, tekst } = opisiIzostanke(length, dopusteni_izostanci);
+    if (prekoraceno) Alert.alert('Previše izostanaka', `${naziv}\n${tekst}.`);
+  }
+
   function zadrziTermine(uvjet) {
     const preostali = termini.filter(uvjet);
     setTermini(preostali);
@@ -130,6 +170,8 @@ export function RasporedProvider({ children }) {
     ispiti,
     izostanci,
     vrijemeUcenja,
+    neradni,
+    dodajNeradne,
     prijedlog,
     setPrijedlog,
     ucitajPonovno,
@@ -207,12 +249,28 @@ export function RasporedProvider({ children }) {
         setIzostanci((prije) =>
           [...prije, { termin_id, datum }].sort((a, b) => (a.datum > b.datum ? 1 : -1))
         );
+        upozoriNaIzostanke([...izostanci, { termin_id, datum }], termin_id);
         return true;
       }),
     obrisiIzostanak: (termin_id, datum) =>
       zapisi(async () => {
         await baza.obrisiIzostanak(termin_id, datum);
         makniIzostanak(termin_id, datum);
+        return true;
+      }),
+    uskladiIzostanke: ({ dodani, uklonjeni }) =>
+      zapisi(async () => {
+        await baza.uskladiIzostanke({ dodani, uklonjeni });
+        const promijenjeni = [...dodani, ...uklonjeni];
+        setIzostanci((prije) =>
+          [
+            ...prije.filter(
+              (stari) =>
+                !promijenjeni.some(({ termin_id, datum }) => jeIzostanakZa(termin_id, datum)(stari))
+            ),
+            ...dodani,
+          ].sort((a, b) => a.datum.localeCompare(b.datum))
+        );
         return true;
       }),
     spremiIspit: (ispit) =>

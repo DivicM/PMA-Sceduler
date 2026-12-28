@@ -33,8 +33,11 @@ function datumiPojava(termin, od, doDatuma) {
   return datumi;
 }
 
-function slozPojavu(termin, izvorni_datum, iznimka) {
+const BEZ_NERADNIH = new Map();
+
+function slozPojavu(termin, izvorni_datum, iznimka, neradni) {
   const premjesteno = iznimka?.vrsta === 'premjesteno';
+  const praznik = premjesteno ? undefined : neradni.get(izvorni_datum);
   return {
     kljuc: `${termin.id}-${izvorni_datum}`,
     termin_id: termin.id,
@@ -45,21 +48,24 @@ function slozPojavu(termin, izvorni_datum, iznimka) {
     pocetak: premjesteno ? iznimka.novi_pocetak : termin.pocetak,
     kraj: premjesteno ? iznimka.novi_kraj : termin.kraj,
     dvorana: (premjesteno ? iznimka.nova_dvorana : null) ?? termin.dvorana,
-    stanje: iznimka?.vrsta ?? 'redovno',
+    stanje: praznik ? 'otkazano' : (iznimka?.vrsta ?? 'redovno'),
+    praznik,
   };
 }
 
-export function nadiPojavu({ termini, iznimke }, id, datum) {
+export function nadiPojavu({ termini, iznimke, neradni = BEZ_NERADNIH }, id, datum) {
   const termin = termini.find((t) => t.id === id);
   if (!termin || !jeDatum(datum) || !jePojava(termin, datum)) return null;
   return slozPojavu(
     termin,
     datum,
-    iznimke.find(({ termin_id, izvorni_datum }) => termin_id === id && izvorni_datum === datum)
+    iznimke.find(({ termin_id, izvorni_datum }) => termin_id === id && izvorni_datum === datum),
+    neradni
   );
 }
 
-export function opisiStanje({ stanje, datum, izvorni_datum }) {
+export function opisiStanje({ stanje, datum, izvorni_datum, praznik }) {
+  if (praznik) return `Otkazano: ${praznik}`;
   if (stanje === 'otkazano') return 'Otkazano';
   if (stanje === 'redovno') return null;
   return datum === izvorni_datum
@@ -75,7 +81,7 @@ export const rutaPojave = ({ ispit_id, termin_id, izvorni_datum }) =>
 const poVremenu = (a, b) =>
   (a.datum > b.datum) - (a.datum < b.datum) || a.pocetak - b.pocetak || a.kraj - b.kraj;
 
-const slozIspit = ({ id, kolegij_id, naziv, datum, pocetak, kraj, dvorana }) => ({
+const slozIspit = ({ id, kolegij_id, naziv, datum, pocetak, kraj, dvorana }, neradni) => ({
   kljuc: `ispit-${id}`,
   ispit_id: id,
   kolegij_id,
@@ -86,13 +92,21 @@ const slozIspit = ({ id, kolegij_id, naziv, datum, pocetak, kraj, dvorana }) => 
   pocetak,
   kraj,
   dvorana,
-  stanje: 'redovno',
+  stanje: neradni.has(datum) ? 'otkazano' : 'redovno',
+  praznik: neradni.get(datum),
 });
 
-export function slozRaspored({ termini, iznimke, ispiti = [], od, doDatuma }) {
+export function slozRaspored({
+  termini,
+  iznimke,
+  ispiti = [],
+  neradni = BEZ_NERADNIH,
+  od,
+  doDatuma,
+}) {
   const ispitiURasponu = ispiti
     .filter(({ datum }) => datum >= od && datum <= doDatuma)
-    .map(slozIspit);
+    .map((ispit) => slozIspit(ispit, neradni));
 
   return termini
     .flatMap((termin) => {
@@ -103,7 +117,7 @@ export function slozRaspored({ termini, iznimke, ispiti = [], od, doDatuma }) {
       );
       const naSvomDatumu = datumiPojava(termin, od, doDatuma)
         .filter((datum) => poDatumu.get(datum)?.vrsta !== 'premjesteno')
-        .map((datum) => slozPojavu(termin, datum, poDatumu.get(datum)));
+        .map((datum) => slozPojavu(termin, datum, poDatumu.get(datum), neradni));
       const premjestene = [...poDatumu.values()]
         .filter(
           ({ vrsta, izvorni_datum, novi_datum }) =>
@@ -112,7 +126,7 @@ export function slozRaspored({ termini, iznimke, ispiti = [], od, doDatuma }) {
             novi_datum <= doDatuma &&
             jePojava(termin, izvorni_datum)
         )
-        .map((iznimka) => slozPojavu(termin, iznimka.izvorni_datum, iznimka));
+        .map((iznimka) => slozPojavu(termin, iznimka.izvorni_datum, iznimka, neradni));
 
       return [...naSvomDatumu, ...premjestene];
     })
@@ -122,7 +136,7 @@ export function slozRaspored({ termini, iznimke, ispiti = [], od, doDatuma }) {
 
 const odrzavaSe = ({ stanje }) => stanje !== 'otkazano';
 
-export function nadiNadolazece({ termini, iznimke, ispiti }, danas, minuta = -1) {
+export function nadiNadolazece({ termini, iznimke, ispiti, neradni }, danas, minuta = -1) {
   const doDatuma = [
     danas,
     ...termini.map(({ vrijedi_do }) => vrijedi_do),
@@ -130,7 +144,7 @@ export function nadiNadolazece({ termini, iznimke, ispiti }, danas, minuta = -1)
     ...ispiti.map(({ datum }) => datum),
   ].reduce((zadnji, datum) => (datum > zadnji ? datum : zadnji));
 
-  return slozRaspored({ termini, iznimke, ispiti, od: danas, doDatuma }).filter(
+  return slozRaspored({ termini, iznimke, ispiti, neradni, od: danas, doDatuma }).filter(
     (pojava) => odrzavaSe(pojava) && (pojava.datum > danas || pojava.pocetak > minuta)
   );
 }

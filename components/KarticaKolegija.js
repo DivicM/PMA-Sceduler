@@ -1,18 +1,21 @@
 import { Link, useTheme } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { opisiIzostanke } from '../logika/izostanci';
 import { stilovi } from '../styles/stilovi';
 import GumbOmiljeni from './GumbOmiljeni';
+import Oznaka from './Oznaka';
 import Plocica from './Plocica';
 
-export default function KarticaKolegija({ kolegij, omiljen, onPromijeniOmiljeni }) {
+export default function KarticaKolegija({ kolegij, omiljen, brojIzostanaka, onPromijeniOmiljeni }) {
   const { colors } = useTheme();
-  const { id, naziv, profesor, boja } = kolegij;
+  const { id, naziv, profesor, boja, dopusteni_izostanci } = kolegij;
+  const { tekst, prekoraceno } = opisiIzostanke(brojIzostanaka, dopusteni_izostanci);
 
   return (
     <View style={stil.red}>
       <Link href={`/kolegiji/${id}`} asChild>
         <Pressable
-          accessibilityLabel={[naziv, profesor].filter(Boolean).join(', ')}
+          accessibilityLabel={[naziv, profesor, prekoraceno && tekst].filter(Boolean).join(', ')}
           accessibilityHint="Otvara detalje kolegija"
           style={stil.sadrzaj}
         >
@@ -22,6 +25,11 @@ export default function KarticaKolegija({ kolegij, omiljen, onPromijeniOmiljeni 
               <Text style={[stilovi.sitno, { color: colors.prigusen }]}>{profesor}</Text>
             )}
             <Text style={[stilovi.oznaka, { color: colors.text }]}>{naziv}</Text>
+            {prekoraceno && (
+              <View style={stil.oznaka}>
+                <Oznaka vrsta="pogreska">{tekst}</Oznaka>
+              </View>
+            )}
           </View>
         </Pressable>
       </Link>
@@ -31,6 +39,7 @@ export default function KarticaKolegija({ kolegij, omiljen, onPromijeniOmiljeni 
 }
 
 const stil = StyleSheet.create({
+  oznaka: { paddingTop: 6 },
   red: { flexDirection: 'row', alignItems: 'center', paddingRight: 6 },
   sadrzaj: {
     flex: 1,

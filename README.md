@@ -8,13 +8,13 @@ Mobilna aplikacija za studentski raspored, izrađena za kolegij Programiranje mo
 - kolokviji i ispiti, evidencija izostanaka
 - današnji pregled s pauzama i tjedni raspored u stupcima, s prošlim i budućim tjednima
 - hrvatski praznici
-- demo prijava AAI@EduHr adresom koja preuzima izmišljeni raspored
+- demo prijava AAI@EduHr adresom koja preuzima izmišljeni raspored i izostanke
 - bilješka i fotografije uz svaki kolegij
 - Menza: demo stanje X-ice i zadnji računi
 - Fokus (u izborniku): mjerenje učenja dok mobitel leži na stolu
 - zračna udaljenost od faksa, odabir faksa na karti i karta s menzama (Split; lokacije © suradnici OpenStreetMapa)
 - podsjetnici prije nastave i ispita
-- pomoćnik koji odgovara na pitanja o rasporedu i priprema promjene iz obavijesti
+- pomoćnik koji odgovara na pitanja o podacima iz aplikacije (raspored, dolasci, X-ica, faks, menze, postavke), kratko i na opća pitanja, te priprema promjene iz obavijesti
 - svijetla i tamna tema
 
 Podaci se spremaju na uređaju. Internet je potreban samo za nove praznike, preuzimanje slika, pomoćnika i demo podatke računa i menze.

@@ -22,7 +22,24 @@ export const ALATI = [
   ),
   alat(
     'dohvatiKolegije',
-    'Čita podatke o svim kolegijima: profesora, broj zabilježenih i dopuštenih izostanaka i vrijeme učenja.'
+    'Čita podatke o svim kolegijima: profesora, broj zabilježenih i dopuštenih izostanaka, vrijeme učenja i je li kolegij omiljen.'
+  ),
+  alat(
+    'dohvatiDolaske',
+    'Čita dolaske na održanu nastavu: broj prisutnosti, datume izostanaka i upozorenje o dopuštenom broju. Bez kolegija vraća sve.',
+    { kolegij: tekst('Samo taj kolegij, točan naziv s popisa') }
+  ),
+  alat(
+    'dohvatiMenzu',
+    'Čita stanje na X-ici (iksici): raspoloživi iznos, razdoblje i zadnje račune iz menze s jelima i cijenom.'
+  ),
+  alat(
+    'dohvatiLokacije',
+    'Čita adresu studentovog fakulteta, udaljenost studenta od njega te menze u blizini s adresama i udaljenostima.'
+  ),
+  alat(
+    'dohvatiPostavke',
+    'Čita postavke aplikacije: temu, vrijeme podsjetnika, je li student prijavljen i kad je raspored preuzet.'
   ),
   alat(
     'dohvatiBiljesku',

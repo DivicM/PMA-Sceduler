@@ -7,6 +7,7 @@ import KarticaKolegija from '../components/KarticaKolegija';
 import PrazanRaspored from '../components/PrazanRaspored';
 import Radnje, { UVLAKA } from '../components/Radnje';
 import { useRaspored } from '../context/RasporedContext';
+import { izostanciKolegija } from '../logika/izostanci';
 import { stilovi } from '../styles/stilovi';
 
 const FILTRI = [
@@ -17,7 +18,8 @@ const FILTRI = [
 export default function KolegijiZaslon() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { kolegiji, omiljeni, promijeniOmiljeni } = useRaspored();
+  const raspored = useRaspored();
+  const { kolegiji, omiljeni, promijeniOmiljeni } = raspored;
   const [filtar, setFiltar] = useState('svi');
 
   if (kolegiji.length === 0) return <PrazanRaspored naslov="Još nema kolegija" />;
@@ -51,6 +53,7 @@ export default function KolegijiZaslon() {
               key={kolegij.id}
               kolegij={kolegij}
               omiljen={omiljeni.includes(kolegij.id)}
+              brojIzostanaka={izostanciKolegija(raspored, kolegij.id).length}
               onPromijeniOmiljeni={promijeniOmiljeni}
             />
           ))}

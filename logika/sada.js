@@ -15,11 +15,11 @@ export function opisiCekanje({ datum, pocetak }, danas, minuta) {
   return `Sljedeće je za ${dana} ${dana % 10 === 1 && dana % 100 !== 11 ? 'dan' : 'dana'}`;
 }
 
-export function nadiSadaIliIduce({ termini, iznimke, ispiti }, danas, minuta) {
-  const uTijeku = slozRaspored({ termini, iznimke, ispiti, od: danas, doDatuma: danas }).find(
+export function nadiSadaIliIduce(raspored, danas, minuta) {
+  const uTijeku = slozRaspored({ ...raspored, od: danas, doDatuma: danas }).find(
     ({ stanje, pocetak, kraj }) => stanje !== 'otkazano' && pocetak <= minuta && minuta < kraj
   );
-  return uTijeku ?? nadiNadolazece({ termini, iznimke, ispiti }, danas, minuta)[0] ?? null;
+  return uTijeku ?? nadiNadolazece(raspored, danas, minuta)[0] ?? null;
 }
 
 export function umetniPauze(stavke, pauze) {

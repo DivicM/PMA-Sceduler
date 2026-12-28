@@ -75,7 +75,9 @@ test('otkazani termin nema podsjetnik, a premješteni ima novo vrijeme', () => {
         },
       ],
     })
-  ).toMatchObject([{ vrijeme: new Date(2026, 9, 8, 15, 30), tekst: expect.stringContaining('B2') }]);
+  ).toMatchObject([
+    { vrijeme: new Date(2026, 9, 8, 15, 30), tekst: expect.stringContaining('B2') },
+  ]);
 });
 
 test('ne prelazi ograničenje broja obavijesti na iOS-u', () => {
@@ -88,4 +90,9 @@ test('neispravno spremljeno vrijeme isključuje podsjetnike', () => {
   for (const podsjetnik of [7, '30', null, undefined]) {
     expect(procitajPostavke({ podsjetnik }).podsjetnik).toBe(0);
   }
+});
+
+test('za nastavu na neradni dan nema podsjetnika', () => {
+  const neradni = new Map([['2026-10-05', 'Praznik']]);
+  expect(slozi({ neradni }).some(({ id }) => id === 'podsjetnik-1-2026-10-05')).toBe(false);
 });

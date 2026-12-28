@@ -2,13 +2,13 @@ import { useLocalSearchParams, useRouter, useTheme } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Biljeska from '../components/Biljeska';
+import Dolasci from '../components/Dolasci';
 import Fotografije from '../components/Fotografije';
 import GumbOmiljeni from '../components/GumbOmiljeni';
 import Obrazac from '../components/Obrazac';
 import Odjeljak from '../components/Odjeljak';
 import Plocica from '../components/Plocica';
 import Podatak from '../components/Podatak';
-import PopisIzostanaka from '../components/PopisIzostanaka';
 import Poruka from '../components/Poruka';
 import { potvrdi } from '../components/potvrdi';
 import Radnje, { Radnja, UVLAKA } from '../components/Radnje';
@@ -27,12 +27,10 @@ export default function DetaljiKolegijaZaslon() {
     kolegiji,
     termini,
     ispiti,
-    izostanci,
     vrijemeUcenja,
     omiljeni,
     promijeniOmiljeni,
     obrisiKolegij,
-    obrisiIzostanak,
   } = useRaspored();
   const [brise, setBrise] = useState(false);
   const kolegij = kolegiji.find((k) => k.id === id);
@@ -63,9 +61,6 @@ export default function DetaljiKolegijaZaslon() {
   const ispitiKolegija = ispiti
     .filter(({ kolegij_id }) => kolegij_id === id)
     .sort((a, b) => a.datum.localeCompare(b.datum) || a.pocetak - b.pocetak);
-  const izostanciKolegija = izostanci.filter(({ termin_id }) =>
-    terminiKolegija.some((termin) => termin.id === termin_id)
-  );
 
   return (
     <Obrazac>
@@ -143,11 +138,7 @@ export default function DetaljiKolegijaZaslon() {
           </Radnje>
         )}
       </Odjeljak>
-      <PopisIzostanaka
-        izostanci={izostanciKolegija}
-        dopusteno={kolegij.dopusteni_izostanci}
-        onObrisi={obrisiIzostanak}
-      />
+      <Dolasci kolegij={kolegij} />
       <Odjeljak naslov="Bilješka">
         <Biljeska key={`biljeska-${id}`} kolegijId={id} />
       </Odjeljak>

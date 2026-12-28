@@ -11,7 +11,7 @@ export const TEME = [
 export const POCETNE_POSTAVKE = {
   tema: 'auto',
   faks: null,
-  pristanak: false,
+  pristanakPodaci: false,
   podsjetnik: 0,
   racun: null,
 };
@@ -23,7 +23,7 @@ export function procitajPostavke(zapis) {
   return {
     tema: iliPocetna(TEME, zapis?.tema, POCETNE_POSTAVKE.tema),
     faks: jeLokacija(zapis?.faks) ? zapis.faks : POCETNE_POSTAVKE.faks,
-    pristanak: zapis?.pristanak === true,
+    pristanakPodaci: zapis?.pristanakPodaci === true,
     podsjetnik: iliPocetna(VREMENA_PODSJETNIKA, zapis?.podsjetnik, POCETNE_POSTAVKE.podsjetnik),
     racun: procitajRacun(zapis?.racun),
   };

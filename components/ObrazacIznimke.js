@@ -18,7 +18,7 @@ export default function ObrazacIznimke({ termin, datum }) {
   const navigation = useNavigation();
   const router = useRouter();
   const { colors } = useTheme();
-  const { kolegiji, termini, iznimke, ispiti, spremiIznimku } = useRaspored();
+  const { kolegiji, termini, iznimke, ispiti, neradni, spremiIznimku } = useRaspored();
   const kolegij = kolegiji.find(({ id }) => id === termin.kolegij_id);
   const iznimka = iznimke.find(
     ({ termin_id, izvorni_datum }) => termin_id === termin.id && izvorni_datum === datum
@@ -39,11 +39,10 @@ export default function ObrazacIznimke({ termin, datum }) {
       termini,
       iznimke,
       ispiti,
+      neradni,
       od: zapis.datum,
       doDatuma: zapis.datum,
-    }).filter(
-      ({ termin_id, izvorni_datum }) => termin_id !== termin.id || izvorni_datum !== datum
-    );
+    }).filter(({ termin_id, izvorni_datum }) => termin_id !== termin.id || izvorni_datum !== datum);
     if (!(await potvrdiPreklapanja([zapis], ostale, kolegiji))) return false;
 
     const uspjelo = await spremiIznimku({

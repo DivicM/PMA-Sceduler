@@ -27,3 +27,9 @@ export function obuhvati(lokacije) {
     longitudeDelta: Math.max((istok - zapad) * RUB, NAJMANJI_RASPON),
   };
 }
+
+export function oblikujAdresu(adresa) {
+  const ulica = [adresa?.street, adresa?.streetNumber].filter(Boolean).join(' ') || adresa?.name;
+  const mjesto = [adresa?.postalCode, adresa?.city].filter(Boolean).join(' ');
+  return [ulica, mjesto].filter(Boolean).join(', ') || null;
+}

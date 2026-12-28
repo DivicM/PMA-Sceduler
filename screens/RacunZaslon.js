@@ -84,8 +84,9 @@ export default function RacunZaslon() {
         {racun ? 'Prijavljeni račun' : 'Demo prijava'}
       </Text>
       <Napomena>
-        Ovo je simulacija, a ne prava AAI@EduHr prijava. Raspored i stanje menze su izmišljeni i
-        dolaze s demo poslužitelja aplikacije. Adresa ostaje na ovom uređaju i nikome se ne šalje.
+        Ovo je simulacija, a ne prava AAI@EduHr prijava. Raspored, izostanci i stanje menze su
+        izmišljeni i dolaze s demo poslužitelja aplikacije. Adresa ostaje na ovom uređaju i nikome
+        se ne šalje.
       </Napomena>
       {racun ? (
         <>

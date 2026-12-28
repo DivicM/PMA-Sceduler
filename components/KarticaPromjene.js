@@ -1,4 +1,5 @@
 import { useTheme } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { RADNJE } from '../logika/alati';
 import { izDatea, oblikujDanIDatum, oblikujRaspon } from '../logika/datum';
@@ -8,6 +9,7 @@ import Gumb from './Gumb';
 import IzborKolegija from './IzborKolegija';
 import IzborOpcija from './IzborOpcija';
 import OkvirPolja from './OkvirPolja';
+import PadajuciIzbor from './PadajuciIzbor';
 import PoljaVremena from './PoljaVremena';
 import Polje from './Polje';
 import PoljeBiranja from './PoljeBiranja';
@@ -16,6 +18,7 @@ const NAJVISE_PONUDENIH = 8;
 
 export default function KarticaPromjene({ promjena, pojave, greske = {}, setPromjena, onIzbaci }) {
   const { colors } = useTheme();
+  const [izborOtvoren, setIzborOtvoren] = useState(false);
   const { radnja, kolegij_id, kljuc, pojava, datum, dvorana } = promjena;
   const promijeni = (polje) => (vrijednost) =>
     setPromjena((prije) => ({ ...prije, [polje]: vrijednost }));
@@ -24,7 +27,14 @@ export default function KarticaPromjene({ promjena, pojave, greske = {}, setProm
     .filter((moguca, redni) => redni < NAJVISE_PONUDENIH || moguca.kljuc === kljuc);
 
   return (
-    <View style={[stil.kartica, stilovi.ploha, { borderColor: colors.border }]}>
+    <View
+      style={[
+        stil.kartica,
+        stilovi.ploha,
+        { borderColor: colors.border },
+        izborOtvoren && stil.iznad,
+      ]}
+    >
       <OkvirPolja oznaka="Promjena">
         <IzborOpcija
           oznaka="Vrsta promjene"
@@ -41,22 +51,24 @@ export default function KarticaPromjene({ promjena, pojave, greske = {}, setProm
           )
         }
         greska={greske.kolegij_id}
+        onOtvoren={setIzborOtvoren}
       />
-      {kolegij_id && (
-        <OkvirPolja
-          oznaka={ponudene.length > 0 ? 'Termin koji se mijenja' : 'Nema nadolazećih termina'}
+      {kolegij_id && ponudene.length === 0 && (
+        <OkvirPolja oznaka="Nema nadolazećih termina" greska={greske.kljuc} />
+      )}
+      {ponudene.length > 0 && (
+        <PadajuciIzbor
+          oznaka="Termin koji se mijenja"
+          opcije={ponudene.map((moguca) => ({
+            vrijednost: moguca.kljuc,
+            naziv: `${nazivVrste(moguca.vrsta)}, ${oblikujDanIDatum(moguca.datum)}, ${oblikujRaspon(moguca)}`,
+          }))}
+          odabrano={kljuc}
+          onOdaberi={promijeni('kljuc')}
           greska={greske.kljuc}
-        >
-          <IzborOpcija
-            oznaka="Termin koji se mijenja"
-            opcije={ponudene.map((moguca) => ({
-              vrijednost: moguca.kljuc,
-              naziv: `${nazivVrste(moguca.vrsta)}, ${oblikujDanIDatum(moguca.datum)}, ${oblikujRaspon(moguca)}`,
-            }))}
-            odabrano={kljuc}
-            onOdaberi={promijeni('kljuc')}
-          />
-        </OkvirPolja>
+          premaGore
+          onOtvoren={setIzborOtvoren}
+        />
       )}
       {radnja === 'premjestaj' && (
         <>
@@ -89,5 +101,6 @@ export default function KarticaPromjene({ promjena, pojave, greske = {}, setProm
 }
 
 const stil = StyleSheet.create({
+  iznad: { zIndex: 1 },
   kartica: { gap: 12, padding: 16, borderWidth: 1 },
 });

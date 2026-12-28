@@ -1,9 +1,11 @@
 import {
   jePojava,
   nadiPauze,
+  nadiPojavu,
   nadiPreklapanja,
   nadiSljedecu,
   opisiPreklapanja,
+  opisiStanje,
   slobodnaRazdoblja,
   slozRaspored,
 } from '../logika/raspored';
@@ -64,9 +66,11 @@ describe('ponavljanje', () => {
 describe('iznimke', () => {
   test('otkazivanje mijenja samo jedan datum', () => {
     const otkazano = { termin_id: 1, izvorni_datum: '2026-10-12', vrsta: 'otkazano' };
-    expect(
-      sloz('2026-10-05', '2026-10-19', {}, [otkazano]).map(({ stanje }) => stanje)
-    ).toEqual(['redovno', 'otkazano', 'redovno']);
+    expect(sloz('2026-10-05', '2026-10-19', {}, [otkazano]).map(({ stanje }) => stanje)).toEqual([
+      'redovno',
+      'otkazano',
+      'redovno',
+    ]);
   });
 
   test('premještanje u drugi tjedan', () => {
@@ -129,7 +133,10 @@ describe('preklapanja', () => {
   });
 
   test('opis navodi prvo preklapanje i ukupan broj', () => {
-    const opis = opisiPreklapanja([pojava(600, 720), pojava(720, 780)], [{ id: 10, naziv: 'Baze' }]);
+    const opis = opisiPreklapanja(
+      [pojava(600, 720), pojava(720, 780)],
+      [{ id: 10, naziv: 'Baze' }]
+    );
     expect(opis).toBe('Baze: Ponedjeljak, 5. 10. 2026., 10:00–12:00\nUkupan broj preklapanja: 2');
   });
 });
@@ -164,7 +171,9 @@ describe('slobodna razdoblja', () => {
   });
 
   test('pauze su samo između termina', () => {
-    expect(nadiPauze([zauzeto(600, 720), zauzeto(780, 900)])).toEqual([{ pocetak: 720, kraj: 780 }]);
+    expect(nadiPauze([zauzeto(600, 720), zauzeto(780, 900)])).toEqual([
+      { pocetak: 720, kraj: 780 },
+    ]);
     expect(nadiPauze([zauzeto(600, 720, 'otkazano')])).toEqual([]);
   });
 });
@@ -186,7 +195,9 @@ describe('ispiti i sljedeća obveza', () => {
     const pojave = slozRaspored({ ...podaci, ...raspon });
     expect(pojave.map(({ vrsta }) => vrsta)).toEqual(['predavanje', 'ispit']);
     expect(nadiPreklapanja([pojave[0]], [pojave[1]])).toHaveLength(1);
-    expect(opisiPreklapanja([pojave[1]], [{ id: 10, naziv: 'Baze' }])).toMatch(/^Baze, 1\. kolokvij:/);
+    expect(opisiPreklapanja([pojave[1]], [{ id: 10, naziv: 'Baze' }])).toMatch(
+      /^Baze, 1\. kolokvij:/
+    );
   });
 
   test('sljedeća je ona koja još nije počela', () => {
@@ -202,13 +213,49 @@ describe('ispiti i sljedeća obveza', () => {
       nadiSljedecu({ ...podaci, iznimke: [otkazano] }, 'predavanje', '2026-10-06', 0).datum
     ).toBe('2026-10-19');
     const kasno = { ...premjestaj, izvorni_datum: '2027-01-25', novi_datum: '2027-02-10' };
-    expect(
-      nadiSljedecu({ ...podaci, iznimke: [kasno] }, 'predavanje', '2027-02-01', 0).datum
-    ).toBe('2027-02-10');
+    expect(nadiSljedecu({ ...podaci, iznimke: [kasno] }, 'predavanje', '2027-02-01', 0).datum).toBe(
+      '2027-02-10'
+    );
   });
 
   test('prazan raspored', () => {
     const prazno = { termini: [], iznimke: [], ispiti: [] };
     expect(nadiSljedecu(prazno, 'predavanje', '2026-10-05', 0)).toBeUndefined();
+  });
+});
+
+describe('neradni dan', () => {
+  const neradni = new Map([['2026-10-12', 'Praznik']]);
+  const raspored = { termini: [termin], iznimke: [], ispiti: [], neradni };
+  const naPraznik = (izmjene) =>
+    slozRaspored({ ...raspored, ...izmjene, od: '2026-10-12', doDatuma: '2026-10-12' });
+
+  test('redovna nastava je otkazana, a sljedeća je tek nakon praznika', () => {
+    const [pojava] = naPraznik();
+    expect(pojava).toMatchObject({ stanje: 'otkazano', praznik: 'Praznik' });
+    expect(opisiStanje(pojava)).toBe('Otkazano: Praznik');
+    expect(nadiPojavu(raspored, 1, '2026-10-12')).toEqual(pojava);
+    expect(nadiSljedecu(raspored, 'predavanje', '2026-10-06', 0).datum).toBe('2026-10-19');
+  });
+
+  test('ispit na praznik je otkazan, a premještaj na praznik ostaje', () => {
+    const iznimka = { ...premjestaj, izvorni_datum: '2026-10-05', novi_datum: '2026-10-12' };
+    const ispit = {
+      id: 3,
+      kolegij_id: 10,
+      naziv: 'K1',
+      datum: '2026-10-12',
+      pocetak: 480,
+      kraj: 540,
+    };
+    const stanja = naPraznik({ iznimke: [iznimka], ispiti: [ispit] }).map(({ stanje }) => stanje);
+    expect(stanja).toEqual(['otkazano', 'otkazano', 'premjesteno']);
+  });
+
+  test('student može odlučiti da se nastava održava', () => {
+    const odrzava = { ...premjestaj, novi_datum: '2026-10-12', novi_pocetak: 600, novi_kraj: 720 };
+    expect(naPraznik({ iznimke: [odrzava] })[0]).toMatchObject({ stanje: 'premjesteno' });
+    const otkazano = { termin_id: 1, izvorni_datum: '2026-10-12', vrsta: 'otkazano' };
+    expect(naPraznik({ iznimke: [otkazano] })[0].praznik).toBe('Praznik');
   });
 });

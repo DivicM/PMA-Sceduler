@@ -7,6 +7,7 @@ import MrezaTjedna from '../components/MrezaTjedna';
 import Napomena from '../components/Napomena';
 import OznakaPraznika from '../components/OznakaPraznika';
 import PoljeBiranja from '../components/PoljeBiranja';
+import PotezTjedna from '../components/PotezTjedna';
 import PrazanRaspored from '../components/PrazanRaspored';
 import ZaglavljeTjedna from '../components/ZaglavljeTjedna';
 import { useRaspored } from '../context/RasporedContext';
@@ -23,7 +24,7 @@ export default function TjedanZaslon() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const { kolegiji } = useRaspored();
-  const [odabrani, setOdabrani] = useState(null);
+  const [{ odabrani, smjer }, setPrikaz] = useState({ odabrani: null, smjer: 0 });
   const sada = useSada();
   const danas = izDatea(sada);
   const datum = odabrani ?? danas;
@@ -35,7 +36,12 @@ export default function TjedanZaslon() {
   if (kolegiji.length === 0) return <PrazanRaspored naslov="Raspored po tjednima" />;
 
   const dani = daniPrikaza(od, stavke.map(({ pojava }) => pojava));
-  const pomakni = (broj) => setOdabrani((prije) => dodajDane(prije ?? danas, broj));
+  const odaberi = (novi) => setPrikaz({ odabrani: novi, smjer: 0 });
+  const pomakni = (novi) =>
+    setPrikaz((prije) => ({
+      odabrani: dodajDane(prije.odabrani ?? danas, 7 * novi),
+      smjer: novi,
+    }));
 
   return (
     <ScrollView
@@ -45,7 +51,7 @@ export default function TjedanZaslon() {
     >
       <View style={stil.vrh}>
         <View style={stil.red}>
-          <GumbStrelica smjer="back" naslov="Prethodni tjedan" onPress={() => pomakni(-7)} />
+          <GumbStrelica smjer="back" naslov="Prethodni tjedan" onPress={() => pomakni(-1)} />
           <Text
             accessibilityRole="header"
             accessibilityLiveRegion="polite"
@@ -53,7 +59,7 @@ export default function TjedanZaslon() {
           >
             {oblikujTjedan(od, dani.at(-1))}
           </Text>
-          <GumbStrelica smjer="forward" naslov="Sljedeći tjedan" onPress={() => pomakni(7)} />
+          <GumbStrelica smjer="forward" naslov="Sljedeći tjedan" onPress={() => pomakni(1)} />
         </View>
         <View style={[stil.red, stil.odabir]}>
           <PoljeBiranja
@@ -61,10 +67,10 @@ export default function TjedanZaslon() {
             bezNatpisa
             nacin="date"
             vrijednost={datum}
-            onPromijeni={setOdabrani}
+            onPromijeni={odaberi}
           />
           {od !== pocetakTjedna(danas) && (
-            <Gumb naslov="Ovaj tjedan" sporedan onPress={() => setOdabrani(null)} />
+            <Gumb naslov="Ovaj tjedan" sporedan onPress={() => odaberi(null)} />
           )}
         </View>
         {dani
@@ -87,13 +93,15 @@ export default function TjedanZaslon() {
         neradni={neradni}
         puniNazivi={width >= SIRINA_PUNIH_NAZIVA}
       />
-      <MrezaTjedna
-        dani={dani}
-        stavke={stavke}
-        neradni={neradni}
-        danas={danas}
-        minuta={minuteIzDatea(sada)}
-      />
+      <PotezTjedna tjedan={od} smjer={smjer} onPomakni={pomakni}>
+        <MrezaTjedna
+          dani={dani}
+          stavke={stavke}
+          neradni={neradni}
+          danas={danas}
+          minuta={minuteIzDatea(sada)}
+        />
+      </PotezTjedna>
     </ScrollView>
   );
 }

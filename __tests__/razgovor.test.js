@@ -1,6 +1,9 @@
 import { ALATI as OPISI_ALATA } from '../posluzitelj/src/alati';
 import { ALATI, izvrsiAlat } from '../logika/alati';
+import { oblikujAdresu } from '../logika/karta';
+import { procitajPostavke } from '../logika/postavke';
 import { dopuniPromjenu, pripremiPromjene, provjeriPromjene } from '../logika/promjene';
+import { imeIzAdrese } from '../logika/racun';
 import { nadiNadolazece } from '../logika/raspored';
 import { GreskaRazgovora, skratiPovijest, vodiRazgovor } from '../logika/razgovor';
 
@@ -28,17 +31,59 @@ const raspored = {
   ],
   iznimke: [{ termin_id: 3, izvorni_datum: '2026-10-09', vrsta: 'otkazano' }],
   ispiti: [
-    { id: 1, kolegij_id: 1, naziv: 'K1', datum: '2026-11-02', pocetak: 600, kraj: 660, dvorana: '' },
+    {
+      id: 1,
+      kolegij_id: 1,
+      naziv: 'K1',
+      datum: '2026-11-02',
+      pocetak: 600,
+      kraj: 660,
+      dvorana: '',
+    },
   ],
   izostanci: [{ termin_id: 2, datum: '2026-10-08' }],
+  omiljeni: [1],
+  neradni: new Map(),
   vrijemeUcenja: new Map([[1, 2700]]),
+};
+const postavke = {
+  tema: 'dark',
+  podsjetnik: 30,
+  faks: { sirina: 43.5116, duzina: 16.4689, tocnost: 5 },
+  racun: { adresa: 'student@pmfst.hr', osvjezeno: '2026-10-05' },
 };
 const podaci = {
   raspored,
+  postavke,
+  dohvatiAdresu: async () => 'Ruđera Boškovića 33, 21000 Split',
+  dohvatiPolozaj: async () => ({ sirina: 43.5116, duzina: 16.4789, tocnost: 5 }),
+  preuzmiMenzu: async () => ({
+    preuzeto: '2026-10-09',
+    menza: {
+      od: '2026-10-01',
+      doDatuma: '2026-10-31',
+      iznos: 10000,
+      raspolozivo: 4250,
+      racuni: [
+        {
+          id: 1,
+          datum: '2026-10-08',
+          vrijeme: 750,
+          restoran: 'Kampus',
+          subvencija: 260,
+          stavke: [
+            { naziv: 'Juha', cijena: 100 },
+            { naziv: 'Riba', cijena: 300 },
+          ],
+        },
+      ],
+    },
+  }),
   dohvatiPraznike: async () => new Map([['2026-10-08', 'Praznik']]),
   procitajBiljesku: async (id) => (id === 1 ? 'Ponoviti JOIN' : ''),
 };
-const pozovi = (name, argumenti) => izvrsiAlat({ name, arguments: argumenti }, podaci);
+const pozovi = (name, argumenti, izmjene) =>
+  izvrsiAlat({ name, arguments: argumenti }, { ...podaci, ...izmjene });
 
 test('poslužitelj i aplikacija imaju iste alate', () => {
   expect(OPISI_ALATA.map(({ name }) => name)).toEqual(Object.keys(ALATI));
@@ -58,7 +103,11 @@ describe('neispravan poziv vraća pogrešku modelu', () => {
     ['bez promjena', 'predloziPromjene', { promjene: [] }],
     ['prazna promjena', 'predloziPromjene', { promjene: [null] }],
     ['nepoznata radnja', 'predloziPromjene', { promjene: [{ radnja: 'obrisi' }] }],
-    ['nemoguće vrijeme', 'predloziPromjene', { promjene: [{ radnja: 'premjestaj', noviKraj: '25:00' }] }],
+    [
+      'nemoguće vrijeme',
+      'predloziPromjene',
+      { promjene: [{ radnja: 'premjestaj', noviKraj: '25:00' }] },
+    ],
   ])('%s', async (_, name, argumenti) => {
     const ishod = await pozovi(name, argumenti);
     expect(ishod.rezultat.greska).toEqual(expect.any(String));
@@ -67,14 +116,25 @@ describe('neispravan poziv vraća pogrešku modelu', () => {
 });
 
 test('raspored sadrži praznik, otkazane termine i slobodno vrijeme', async () => {
-  const { rezultat, pojave } = await pozovi('dohvatiRaspored', { od: '2026-10-08', do: '2026-10-09' });
+  const { rezultat, pojave } = await pozovi('dohvatiRaspored', {
+    od: '2026-10-08',
+    do: '2026-10-09',
+  });
   expect(rezultat.dani).toEqual([
     {
       datum: '2026-10-08',
       dan: 'Četvrtak',
       praznik: 'Praznik',
-      stavke: [{ vrijeme: '10:00–12:00', kolegij: 'Baze podataka', vrsta: 'vjezbe', dvorana: 'D2' }],
-      slobodno: ['08:00–10:00', '12:00–20:00'],
+      stavke: [
+        {
+          vrijeme: '10:00–12:00',
+          kolegij: 'Baze podataka',
+          vrsta: 'vjezbe',
+          dvorana: 'D2',
+          stanje: 'otkazano',
+        },
+      ],
+      slobodno: ['08:00–20:00'],
     },
     {
       datum: '2026-10-09',
@@ -106,6 +166,7 @@ test('ispiti po kolegiju, kolegiji i bilješka', async () => {
     {
       naziv: 'Baze podataka',
       profesor: 'Ana Anić',
+      omiljen: true,
       izostanci: 1,
       dopusteniIzostanci: 3,
       vrijemeUcenja: '45 min',
@@ -120,6 +181,92 @@ test('ispiti po kolegiju, kolegiji i bilješka', async () => {
   expect((await pozovi('dohvatiBiljesku', { kolegij: 'Baze podataka' })).rezultat.biljeska).toBe(
     'Ponoviti JOIN'
   );
+});
+
+describe('ostali podaci studenta', () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 9, 9, 12) }));
+  afterEach(() => jest.useRealTimers());
+
+  test('dolasci na održanu nastavu', async () => {
+    const { rezultat } = await pozovi('dohvatiDolaske', { kolegij: 'Baze podataka' });
+    expect(rezultat.kolegiji).toEqual([
+      {
+        naziv: 'Baze podataka',
+        prisutnost: 1,
+        izostanci: [{ datum: '2026-10-08', vrsta: 'vjezbe' }],
+        dopusteniIzostanci: 3,
+      },
+    ]);
+    expect((await pozovi('dohvatiDolaske', {})).rezultat.kolegiji).toHaveLength(2);
+  });
+
+  test('stanje na X-ici i računi', async () => {
+    const { rezultat } = await pozovi('dohvatiMenzu', {});
+    expect(rezultat).toMatchObject({ stanjeNaDan: '2026-10-09', razdoblje: { do: '2026-10-31' } });
+    expect(rezultat.raspolozivo).toContain('42,50');
+    expect(rezultat.racuni).toMatchObject([
+      { vrijeme: '12:30', restoran: 'Kampus', jela: ['Juha', 'Riba'] },
+    ]);
+    expect(rezultat.racuni[0].placeno).toContain('1,40');
+  });
+
+  test('adresa faksa i najbliže menze bez koordinata', async () => {
+    const { rezultat } = await pozovi('dohvatiLokacije', {});
+    expect(rezultat.faks.pribliznaAdresa).toBe('Ruđera Boškovića 33, 21000 Split');
+    expect(rezultat.udaljenostMenziMjeriSeOd).toBe('studenta');
+    expect(rezultat.menze.length).toBeGreaterThan(0);
+    expect(JSON.stringify(rezultat)).not.toMatch(/sirina|duzina|43\.5|16\.4/);
+  });
+
+  test('bez dopuštene lokacije ostaju menze oko faksa', async () => {
+    const nema = async () => null;
+    const { rezultat } = await pozovi(
+      'dohvatiLokacije',
+      {},
+      { dohvatiAdresu: nema, dohvatiPolozaj: nema }
+    );
+    expect(rezultat.faks.pribliznaAdresa).toContain('Nije poznata');
+    expect(rezultat.faks.zracnaUdaljenostOdStudenta).toContain('Nepoznata');
+    expect(rezultat.udaljenostMenziMjeriSeOd).toBe('faksa');
+  });
+
+  test('postavke bez adrese za prijavu', async () => {
+    const { rezultat } = await pozovi('dohvatiPostavke', {});
+    expect(rezultat).toEqual({
+      tema: 'Tamna',
+      podsjetnici: '30 min prije',
+      faksOdabran: true,
+      prijavljen: true,
+      rasporedPreuzet: '2026-10-05',
+    });
+    expect(JSON.stringify(rezultat)).not.toContain('@');
+  });
+
+  test.each([
+    ['dohvatiMenzu', /prijavljen/],
+    ['dohvatiLokacije', /Faks nije odabran/],
+  ])('%s bez podataka kaže gdje se unose', async (name, poruka) => {
+    const prazne = { ...postavke, faks: null, racun: null };
+    const { rezultat } = await pozovi(name, {}, { postavke: prazne });
+    expect(JSON.stringify(rezultat)).toMatch(poruka);
+  });
+});
+
+test.each([
+  [
+    { street: 'Ulica', streetNumber: '3', postalCode: '21000', city: 'Split' },
+    'Ulica 3, 21000 Split',
+  ],
+  [{ name: 'PMF', city: 'Split' }, 'PMF, Split'],
+  [{}, null],
+  [undefined, null],
+])('adresa iz geokodiranja %#', (adresa, ocekivano) => {
+  expect(oblikujAdresu(adresa)).toBe(ocekivano);
+});
+
+test('stari pristanak ne vrijedi za nove podatke', () => {
+  expect(procitajPostavke({ pristanak: true }).pristanakPodaci).toBe(false);
+  expect(procitajPostavke({ pristanakPodaci: true }).pristanakPodaci).toBe(true);
 });
 
 describe('prijedlog promjena', () => {
@@ -211,7 +358,11 @@ describe('razgovor', () => {
 
   test('kartice pripadaju zadnjem pročitanom razdoblju', async () => {
     const raspon = (od) => poziv('dohvatiRaspored', { od, do: od });
-    const { ishod } = vodi([[raspon('2026-10-08')], [raspon('2026-10-07')], [tekst('Predavanje.')]]);
+    const { ishod } = vodi([
+      [raspon('2026-10-08')],
+      [raspon('2026-10-07')],
+      [tekst('Predavanje.')],
+    ]);
     expect((await ishod).odgovor.pojave).toMatchObject([{ termin_id: 1 }]);
   });
 
@@ -239,4 +390,14 @@ describe('razgovor', () => {
     expect(skraceno).toHaveLength(12);
     expect(skraceno[0].content).toBe('3');
   });
+});
+
+test.each([
+  ['ana.anic@pmfst.hr', 'Ana'],
+  ['ivo2@pmfst.hr', 'Ivo'],
+  ['a.anic@pmfst.hr', ''],
+  ['123@pmfst.hr', ''],
+  [undefined, ''],
+])('ime za pozdrav iz adrese %s', (adresa, ime) => {
+  expect(imeIzAdrese(adresa)).toBe(ime);
 });

@@ -9,16 +9,16 @@ import { uskladiObavijesti } from './obavijesti';
 
 export default function Podsjetnici() {
   const { podsjetnik } = usePostavke();
-  const { stanje, kolegiji, termini, iznimke, ispiti } = useRaspored();
+  const { stanje, kolegiji, termini, iznimke, ispiti, neradni } = useRaspored();
   const danas = izDatea(useSada());
   const dopustene = useDopusteneObavijesti(podsjetnik > 0);
 
   useEffect(() => {
     if (stanje !== 'spremno') return;
     uskladiObavijesti(
-      slozPodsjetnike({ kolegiji, termini, iznimke, ispiti }, podsjetnik, new Date())
+      slozPodsjetnike({ kolegiji, termini, iznimke, ispiti, neradni }, podsjetnik, new Date())
     );
-  }, [stanje, kolegiji, termini, iznimke, ispiti, podsjetnik, danas, dopustene]);
+  }, [stanje, kolegiji, termini, iznimke, ispiti, neradni, podsjetnik, danas, dopustene]);
 
   return null;
 }

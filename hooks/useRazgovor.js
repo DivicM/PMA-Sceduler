@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { pitajPomocnika } from '../api/pomocnik';
 import { dohvatiNazivePraznika } from '../api/praznici';
+import { preuzmiMenzu } from '../api/racun';
+import { dohvatiAdresu, dohvatiLokacijuAkoSmije } from '../components/lokacija';
 import { potvrdi } from '../components/potvrdi';
 import { usePostavke } from '../context/PostavkeContext';
 import { useRaspored } from '../context/RasporedContext';
@@ -9,7 +11,7 @@ import { dohvatiBiljesku } from '../storage/prilozi';
 
 const UPOZORENJE = {
   naslov: 'Podaci se šalju Googleu',
-  opis: 'Uz pitanje se šalju nazivi kolegija i podaci potrebni za odgovor: raspored, ispiti, izostanci, vrijeme učenja ili bilješka. Google ih može koristiti za poboljšanje svojih proizvoda. Ne upisuj osobne podatke.',
+  opis: 'Uz pitanje se šalju nazivi kolegija i podaci potrebni za odgovor: raspored, ispiti, dolasci, vrijeme učenja, bilješka, stanje na X-ici i računi menze, adresa faksa, udaljenost od njega ili postavke. Adresa kojom se prijavljuješ i točna lokacija ne šalju se. Google ih može koristiti za poboljšanje svojih proizvoda. Ne upisuj osobne podatke.',
   gumb: 'Razumijem, pošalji',
 };
 
@@ -23,7 +25,8 @@ async function dohvatiPraznike(od, doDatuma) {
 }
 
 export function useRazgovor() {
-  const { pristanak, promijeniPostavke } = usePostavke();
+  const postavke = usePostavke();
+  const { pristanakPodaci, promijeniPostavke } = postavke;
   const raspored = useRaspored();
   const [unos, setUnos] = useState('');
   const [poruke, setPoruke] = useState([]);
@@ -47,7 +50,15 @@ export function useRazgovor() {
       const ishod = await vodiRazgovor({
         povijest: povijest.current,
         pitanje,
-        podaci: { raspored, dohvatiPraznike, procitajBiljesku: dohvatiBiljesku },
+        podaci: {
+          raspored,
+          postavke,
+          dohvatiPraznike,
+          dohvatiAdresu,
+          preuzmiMenzu,
+          dohvatiPolozaj: dohvatiLokacijuAkoSmije,
+          procitajBiljesku: dohvatiBiljesku,
+        },
         posalji: (koraci) => pitajPomocnika(koraci, raspored.kolegiji),
         jePrekinut: () => prekinut.current,
       });
@@ -69,7 +80,8 @@ export function useRazgovor() {
   async function posalji(pitanje) {
     setCeka(true);
     const smije =
-      pristanak || ((await potvrdi(UPOZORENJE)) && (await promijeniPostavke({ pristanak: true })));
+      pristanakPodaci ||
+      ((await potvrdi(UPOZORENJE)) && (await promijeniPostavke({ pristanakPodaci: true })));
     if (smije) {
       setUnos('');
       dodaj({ autor: 'korisnik', tekst: pitanje });

@@ -21,7 +21,8 @@ const jeTermin = (termin) =>
   jeDatum(termin.vrijedi_od) &&
   jeDatum(termin.vrijedi_do) &&
   termin.vrijedi_od <= termin.vrijedi_do &&
-  jePopis(termin.otkazano ?? [], jeDatum);
+  jePopis(termin.otkazano ?? [], jeDatum) &&
+  jePopis(termin.izostanci ?? [], jeDatum);
 
 const jeIspit = (ispit) =>
   jeNaziv(ispit?.naziv) && jeDatum(ispit.datum) && jeRaspon(ispit) && jeTekst(ispit.dvorana);

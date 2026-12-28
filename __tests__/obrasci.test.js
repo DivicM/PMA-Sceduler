@@ -66,11 +66,16 @@ test('provjera ispita', () => {
 });
 
 test.each([
-  [1, null, 'Ukupno: 1', null],
-  [0, 0, '0 od dopuštenih 0', null],
-  [2, 3, '2 od dopuštenih 3', null],
-  [3, 3, '3 od dopuštenih 3', 'Dosegnut je dopušteni broj izostanaka.'],
-  [4, 3, '4 od dopuštenih 3', 'Prekoračen je dopušteni broj izostanaka.'],
+  [1, null, 'Ukupno izostanaka: 1', null],
+  [0, 0, 'Izostanci: 0 od dopuštenih 0', null],
+  [2, 3, 'Izostanci: 2 od dopuštenih 3', null],
+  [
+    3,
+    3,
+    'Izostanci: 3 od dopuštenih 3',
+    'Dosegnut je dopušteni broj izostanaka. Sljedeći ga prekoračuje.',
+  ],
+  [4, 3, 'Izostanci: 4 od dopuštenih 3', 'Prekoračen je dopušteni broj izostanaka.'],
 ])('izostanci: %s uz dopuštenih %s', (broj, dopusteno, tekst, upozorenje) => {
-  expect(opisiIzostanke(broj, dopusteno)).toEqual({ tekst, upozorenje });
+  expect(opisiIzostanke(broj, dopusteno)).toMatchObject({ tekst, upozorenje });
 });

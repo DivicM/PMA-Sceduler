@@ -15,18 +15,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Gumb from '../components/Gumb';
 import KarticaPojave from '../components/KarticaPojave';
 import Polje from '../components/Polje';
-import Radnje, { Radnja, UVLAKA } from '../components/Radnje';
+import Radnje, { UVLAKA } from '../components/Radnje';
+import { usePostavke } from '../context/PostavkeContext';
 import { useRaspored } from '../context/RasporedContext';
 import { useRazgovor } from '../hooks/useRazgovor';
+import { imeIzAdrese } from '../logika/racun';
 import { stilovi } from '../styles/stilovi';
 
 const NAJVISE_KARTICA = 5;
-const PRIMJERI = [
-  'Što imam sutra?',
-  'Kad mi je idući kolokvij?',
-  'Kad sam slobodan u petak?',
-  'Koliko imam izostanaka?',
-];
 
 function Poruka({ poruka }) {
   const router = useRouter();
@@ -83,9 +79,12 @@ function Poruka({ poruka }) {
 
 export default function RazgovorZaslon() {
   const { colors } = useTheme();
+  const { racun } = usePostavke();
   const popis = useRef(null);
   const { poruke, greska, ceka, unos, setUnos, posalji, ponovi } = useRazgovor();
+  const ime = imeIzAdrese(racun?.adresa);
   const nemoguceSlanje = ceka || !unos.trim();
+  const naKraj = () => popis.current?.getNativeScrollRef()?.scrollToEnd({ animated: true });
 
   return (
     <KeyboardAvoidingView
@@ -99,28 +98,20 @@ export default function RazgovorZaslon() {
           data={poruke}
           keyExtractor={({ id }) => String(id)}
           renderItem={({ item }) => <Poruka poruka={item} />}
-          onContentSizeChange={() => popis.current?.scrollToEnd({ animated: true })}
+          onContentSizeChange={naKraj}
+          onLayout={naKraj}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={stilovi.sadrzaj}
           style={stilovi.ispuna}
           ListEmptyComponent={
-            <View style={stil.poruka}>
-              <Text style={[stilovi.tekst, { color: colors.text }]}>
-                Pitaj o svom rasporedu ili zalijepi obavijest o promjeni nastave. Razgovor se ne
-                sprema i briše se kad ga zatvoriš.
+            <View style={stil.pozdrav}>
+              <Text
+                accessibilityRole="header"
+                style={[stilovi.veliki, stilovi.sredisnjiTekst, { color: colors.text }]}
+              >
+                Što imaš na umu{ime && `, ${ime}`}?
               </Text>
-              <Radnje>
-                {PRIMJERI.map((primjer) => (
-                  <Radnja
-                    key={primjer}
-                    naslov={primjer}
-                    vodi
-                    disabled={ceka}
-                    onPress={() => posalji(primjer)}
-                  />
-                ))}
-              </Radnje>
             </View>
           }
           ListFooterComponent={
@@ -171,9 +162,16 @@ export default function RazgovorZaslon() {
 }
 
 const stil = StyleSheet.create({
+  pozdrav: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
   poruka: { gap: 8 },
   oblak: { maxWidth: '90%', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22 },
-  unos: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  unos: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
   slanje: {
     width: 50,
     height: 50,

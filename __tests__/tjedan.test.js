@@ -9,6 +9,7 @@ import {
   oblikujTjedan,
   rasponSati,
   rasporediDan,
+  smjerPoteza,
 } from '../logika/tjedan';
 
 const pojava = (kljuc, pocetak, kraj) => ({ kljuc, pocetak, kraj });
@@ -103,7 +104,15 @@ test('adresa računa', () => {
     ispravno: true,
     zapis: { adresa: 'ime.prezime@pmfst.hr' },
   });
-  for (const adresa of ['', 'ime', 'ime@gmail.com', 'ime@hr', 'a b@pmfst.hr', 'a@@pmfst.hr', 'a@-x.hr']) {
+  for (const adresa of [
+    '',
+    'ime',
+    'ime@gmail.com',
+    'ime@hr',
+    'a b@pmfst.hr',
+    'a@@pmfst.hr',
+    'a@-x.hr',
+  ]) {
     expect(provjeriAdresu(adresa).ispravno).toBe(false);
   }
 });
@@ -111,7 +120,13 @@ test('adresa računa', () => {
 test('oštećen spremljeni račun se odbacuje', () => {
   const racun = { adresa: 'ime@pmfst.hr', osvjezeno: '2026-10-05' };
   expect(procitajRacun(racun)).toEqual(racun);
-  for (const zapis of [null, 'x', {}, { ...racun, adresa: 5 }, { ...racun, osvjezeno: '2026-99-99' }]) {
+  for (const zapis of [
+    null,
+    'x',
+    {},
+    { ...racun, adresa: 5 },
+    { ...racun, osvjezeno: '2026-99-99' },
+  ]) {
     expect(procitajRacun(zapis)).toBeNull();
   }
 });
@@ -138,7 +153,23 @@ test.each(['2026-10-05', '2026-12-27', '2027-02-28', '2028-02-29', '2027-03-01',
     expect(pojave.some(({ datum }) => datum >= od && datum <= dodajDane(od, 6))).toBe(true);
     expect(pojave.every(({ datum }) => danUTjednu(datum) <= 5)).toBe(true);
     pojave.forEach((jedna, i) => {
-      expect(nadiPreklapanja([jedna], pojave.filter((_, j) => j !== i))).toEqual([]);
+      expect(
+        nadiPreklapanja(
+          [jedna],
+          pojave.filter((_, j) => j !== i)
+        )
+      ).toEqual([]);
     });
   }
 );
+
+test.each([
+  ['spor dug potez ulijevo', -80, -50, 1],
+  ['spor dug potez udesno', 80, 50, -1],
+  ['kratak brz potez', -30, -900, 1],
+  ['kratak spor potez', 40, 100, 0],
+  ['prst se brzo vratio', -30, 900, 0],
+  ['bez pomaka', 0, 0, 0],
+])('potez prstom: %s', (_, translationX, velocityX, smjer) => {
+  expect(smjerPoteza({ translationX, velocityX })).toBe(smjer);
+});

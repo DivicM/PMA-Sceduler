@@ -11,6 +11,11 @@ export function provjeriAdresu(unos) {
   );
 }
 
+export function imeIzAdrese(adresa = '') {
+  const [ime] = adresa.split('@')[0].split(/[^a-z]/);
+  return ime.length > 1 ? ime[0].toUpperCase() + ime.slice(1) : '';
+}
+
 export const procitajRacun = (zapis) =>
   typeof zapis?.adresa === 'string' && ADRESA.test(zapis.adresa) && jeDatum(zapis.osvjezeno)
     ? { adresa: zapis.adresa, osvjezeno: zapis.osvjezeno }

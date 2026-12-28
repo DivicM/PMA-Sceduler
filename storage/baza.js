@@ -188,6 +188,19 @@ export async function obrisiIzostanak(termin_id, datum) {
   ]);
 }
 
+export async function uskladiIzostanke({ dodani, uklonjeni }) {
+  const baza = await dohvatiBazu();
+  await baza.withTransactionAsync(async () => {
+    for (const { termin_id, datum } of uklonjeni) await obrisiIzostanak(termin_id, datum);
+    for (const { termin_id, datum } of dodani) {
+      await baza.runAsync('INSERT OR IGNORE INTO izostanci (termin_id, datum) VALUES (?, ?)', [
+        termin_id,
+        datum,
+      ]);
+    }
+  });
+}
+
 export async function spremiIznimke(iznimke) {
   const baza = await dohvatiBazu();
   await baza.withTransactionAsync(async () => {

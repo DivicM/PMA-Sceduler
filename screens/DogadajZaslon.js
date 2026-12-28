@@ -27,8 +27,15 @@ export default function DogadajZaslon() {
     );
   }
 
-  const { kolegiji, izostanci, ukloniIznimku, otkaziPojavu, dodajIzostanak, obrisiIzostanak } =
-    raspored;
+  const {
+    kolegiji,
+    izostanci,
+    spremiIznimku,
+    ukloniIznimku,
+    otkaziPojavu,
+    dodajIzostanak,
+    obrisiIzostanak,
+  } = raspored;
   const { termin_id, izvorni_datum, datum, dvorana } = pojava;
   const kolegij = kolegiji.find(({ id }) => id === pojava.kolegij_id);
   const otkazano = pojava.stanje === 'otkazano';
@@ -36,6 +43,17 @@ export default function DogadajZaslon() {
     (izostanak) => izostanak.termin_id === termin_id && izostanak.datum === izvorni_datum
   );
   const stanje = opisiStanje(pojava);
+
+  const odrziUnatocPrazniku = () =>
+    spremiIznimku({
+      termin_id,
+      izvorni_datum,
+      vrsta: 'premjesteno',
+      novi_datum: datum,
+      novi_pocetak: pojava.pocetak,
+      novi_kraj: pojava.kraj,
+      nova_dvorana: dvorana,
+    });
 
   async function otkazi() {
     const potvrdeno = await potvrdi({
@@ -71,7 +89,15 @@ export default function DogadajZaslon() {
             onPress={() => (izostao ? obrisiIzostanak : dodajIzostanak)(termin_id, izvorni_datum)}
           />
         )}
-        {stanje && (
+        {pojava.praznik && (
+          <Radnja
+            ikona="checkmark-circle-outline"
+            naslov="Nastava se ipak održava"
+            opis="Samo za ovaj datum"
+            onPress={odrziUnatocPrazniku}
+          />
+        )}
+        {stanje && !pojava.praznik && (
           <Radnja
             ikona="refresh-outline"
             naslov={otkazano ? 'Poništi otkazivanje' : 'Vrati na redovni termin'}

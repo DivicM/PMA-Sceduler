@@ -20,7 +20,7 @@ export default function ObrazacIspitaZaslon() {
   const { id: parametar, kolegij } = useLocalSearchParams();
   const navigation = useNavigation();
   const router = useRouter();
-  const { kolegiji, termini, iznimke, ispiti, spremiIspit } = useRaspored();
+  const { kolegiji, termini, iznimke, ispiti, neradni, spremiIspit } = useRaspored();
   const uredivanje = parametar !== undefined;
   const postojeci = ispiti.find(({ id }) => id === procitajId(parametar));
   const { unos, setUnos, greske, zauzet, promijeni, predaj } = useObrazac(
@@ -49,12 +49,12 @@ export default function ObrazacIspitaZaslon() {
     const ostalo = slozRaspored({
       termini,
       iznimke,
+      neradni,
       ispiti: ispiti.filter(({ id }) => id !== zapis.id),
       od: zapis.datum,
       doDatuma: zapis.datum,
     });
-    const id =
-      (await potvrdiPreklapanja([zapis], ostalo, kolegiji)) && (await spremiIspit(zapis));
+    const id = (await potvrdiPreklapanja([zapis], ostalo, kolegiji)) && (await spremiIspit(zapis));
     if (id) router.back();
     return id;
   }

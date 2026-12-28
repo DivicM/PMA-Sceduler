@@ -5,6 +5,7 @@ import {
   procitajPreuzetiRaspored,
   zbrojiStavke,
 } from '../logika/preuzeto';
+import { jePojava } from '../logika/raspored';
 import { slozDemoMenzu } from '../posluzitelj/src/demoMenza';
 import { slozDemoRaspored } from '../posluzitelj/src/demoRaspored';
 
@@ -50,6 +51,7 @@ test('neispravan raspored se odbija', () => {
     (k) => (k[0].termini[0].vrsta = 'seminar'),
     (k) => (k[0].termini[0].vrijedi_do = '2020-01-01'),
     (k) => (k[0].termini[0].otkazano = ['lose']),
+    (k) => (k[0].termini[0].izostanci = ['lose']),
     (k) => (k[0].ispiti[0].datum = '2026-02-30'),
     (k) => (k[1] = null),
   ]) {
@@ -68,3 +70,16 @@ test('kopija menze vrijedi samo za isti račun', () => {
   expect(procitajKopijuMenze(ostecena, 'a@pmfst.hr')).toBeNull();
   expect(procitajKopijuMenze(null, 'a@pmfst.hr')).toBeNull();
 });
+
+test.each(['2026-10-01', '2026-10-20', '2026-12-28', '2027-02-28', '2027-06-10'])(
+  'demo izostanci na dan %s padaju na održane termine iz prošlosti',
+  (danas) => {
+    for (const { termini } of slozDemoRaspored(danas)) {
+      for (const termin of termini) {
+        expect(termin.izostanci.every((datum) => datum < danas && jePojava(termin, datum))).toBe(
+          true
+        );
+      }
+    }
+  }
+);
